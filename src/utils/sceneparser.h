@@ -26,4 +26,5 @@ public:
     // @param renderData  On return, this will contain the metadata of the loaded scene.
     // @return            A boolean value indicating whether the parse was successful.
     static bool parse(std::string filepath, RenderData &renderData);
+    static void dfs(SceneNode& node, glm::mat4 CTM, RenderData& renderData);
 };

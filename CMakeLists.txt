@@ -41,13 +41,22 @@ add_executable(${PROJECT_NAME}
     src/utils/sceneparser.h
     src/utils/shaderloader.h
     src/utils/aspectratiowidget/aspectratiowidget.hpp
+    src/utils/shapes/triangle.h src/utils/shapes/triangle.cpp
+    src/utils/shapes/cube.h src/utils/shapes/cube.cpp
+    src/utils/shapes/cylinder.h src/utils/shapes/cylinder.cpp
+    src/utils/shapes/sphere.h src/utils/shapes/sphere.cpp
+    src/utils/shapes/cone.h src/utils/shapes/cone.cpp
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`
 add_subdirectory(glm)
 
 # GLEW: this creates its library and allows you to `#include "GL/glew.h"`
-add_library(StaticGLEW STATIC glew/src/glew.c)
+add_library(StaticGLEW STATIC glew/src/glew.c
+
+
+
+)
 include_directories(${PROJECT_NAME} PRIVATE glew/include)
 
 # Specifies libraries to be linked (Qt components, glew, etc)
