@@ -107,6 +107,8 @@ void Cylinder::makeBodySlice(float currentTheta, float nextTheta){
 
 
 void Cylinder::setVertexData() {
+    m_param1 = std::max(1, m_param1);
+    m_param2 = std::max(2, m_param2);
     // TODO for Project 5: Lights, Camera
     float theta = glm::radians(360.0f)/static_cast<float>(m_param2);
     for (int i = 0; i < m_param2; i++){

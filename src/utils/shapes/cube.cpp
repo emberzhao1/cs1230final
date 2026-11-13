@@ -55,7 +55,7 @@ void Cube::makeFace(glm::vec3 topLeft,
 
 void Cube::setVertexData() {
     // Uncomment these lines for Task 2, then comment them out for Task 3:
-
+    m_param1 = std::max(1 , m_param1);
     // makeTile(glm::vec3(-0.5f,  0.5f, 0.5f),
     //          glm::vec3( 0.5f,  0.5f, 0.5f),
     //          glm::vec3(-0.5f, -0.5f, 0.5f),

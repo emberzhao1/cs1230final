@@ -1,0 +1,118 @@
+#include <stdexcept>
+#include "camera.h"
+#include "../utils/scenedata.h"
+
+Camera::Camera(float width, float height, const SceneCameraData& cameraData):
+    m_heightAngle(cameraData.heightAngle),
+    m_aspectRatio(width / height) {
+    setViewMatrix(cameraData.look, cameraData.up, cameraData.pos);
+}
+/**
+ * @brief Camera::getViewMatrix
+ * @return m_viewMatrix
+ */
+glm::mat4 Camera::getViewMatrix() const {
+    return m_viewMatrix;
+}
+/**
+ * @brief Camera::getViewMatrixInverse
+ * @return m_viewMatrixInverse
+ */
+glm::mat4 Camera::getViewMatrixInverse() const {
+    return m_viewMatrixInverse;
+}
+
+/**
+ * @brief Camera::setViewMatrix calculates (u,v,w), the view matrix, and the inverse view matrix
+ * @param cameraData
+ */
+void Camera::setViewMatrix(glm::vec4 look, glm::vec4 up, glm::vec4 pos){
+    // pos - where is the camera located with respect to the origin in the world coordinate system?
+    // look - the direction the camera is pointing
+    //  up - the rotation of the camera about look
+    // 1. find w,v,u coordinates
+    // w = -look
+    m_w = glm::normalize(-look);
+
+    // v = perpendicular to look in pllane defined by look & up
+    glm::vec4 v = up - glm::dot(up, m_w)*m_w;
+    m_v = glm::normalize(v);
+
+    // u - perpendicular to v & w
+    glm::vec3 u = glm::cross(glm::vec3(m_v), glm::vec3(m_w));
+    m_u = glm::vec4(u, 0.0f);
+
+    // 2. transform into camera space
+    // translation matrix to translate to the origin
+    glm::mat4 translate;
+    translate[0] = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    translate[1] = glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+    translate[2] = glm::vec4(0.0f, 0.0f, 1.0f, 0.0f);
+    translate[3] = glm::vec4(-pos.x, -pos.y, -pos.z, 1.0f);
+
+    // rotation matrix to align u, v, w with x, y, z
+    glm::mat4 rotate;
+    rotate[0] = glm::vec4(m_u.x, m_v.x, m_w.x, 0.0f);
+    rotate[1] = glm::vec4(m_u.y, m_v.y, m_w.y, 0.0f);
+    rotate[2] = glm::vec4(m_u.z, m_v.z, m_w.z, 0.0f);
+    rotate[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+    m_viewMatrix = rotate * translate;
+    m_viewMatrixInverse = glm::inverse(m_viewMatrix);
+}
+glm::vec4 Camera::getU() const{
+    return m_u;
+}
+glm::vec4 Camera::getV() const{
+    return m_v;
+}
+/**
+ * @brief Camera::getAspectRatio - ratio of width to height of viewing window
+ * @return m_aspectRatio
+ */
+float Camera::getAspectRatio() const {
+    return m_aspectRatio;
+}
+
+/**
+ * @brief Camera::getHeightAngle
+ * @return m_heightAngle
+ */
+float Camera::getHeightAngle() const {
+    return m_heightAngle;
+}
+
+void Camera::updatePixelDimensions(int width, int height) {
+    // field of view y
+    float fovY = std::tan(m_heightAngle / 2.0f);
+    // dx = U/W
+    m_dx = 2.0f * m_aspectRatio * fovY/ width;
+
+    // dy = V/H
+    m_dy = 2.0f * fovY / height;
+
+}
+
+float Camera::getDx(int width) const{
+    // field of view y
+    float fovY = std::tan(m_heightAngle / 2.0f);
+    // dx = U/W
+    //m_dx = 2.0f * m_aspectRatio * fovY/ width;
+    return 2.0f * m_aspectRatio * fovY/ width;
+}
+
+float Camera::getDy(int height) const{
+    // field of view y
+    float fovY = std::tan(m_heightAngle / 2.0f);
+    return 2.0f * fovY / height;
+}
+float Camera::getFocalLength() const {
+    // Optional TODO: implement the getter or make your own design
+    throw std::runtime_error("not implemented");
+}
+
+float Camera::getAperture() const {
+    // Optional TODO: implement the getter or make your own design
+    throw std::runtime_error("not implemented");
+}
+

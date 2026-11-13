@@ -46,6 +46,10 @@ add_executable(${PROJECT_NAME}
     src/utils/shapes/cylinder.h src/utils/shapes/cylinder.cpp
     src/utils/shapes/sphere.h src/utils/shapes/sphere.cpp
     src/utils/shapes/cone.h src/utils/shapes/cone.cpp
+    src/debug.h
+    src/shaderloader.h
+    src/camera/camera.h src/camera/camera.cpp
+
 )
 
 # GLM: this creates its library and allows you to `#include "glm/..."`

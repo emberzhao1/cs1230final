@@ -6,6 +6,7 @@
 #include <iostream>
 #include "settings.h"
 
+#include "shaderloader.h"
 // ================== Rendering the Scene!
 
 Realtime::Realtime(QWidget *parent)
@@ -30,6 +31,9 @@ void Realtime::finish() {
     this->makeCurrent();
 
     // Students: anything requiring OpenGL calls when the program exits should be done here
+    glDeleteBuffers(1, &m_vbo);
+    glDeleteVertexArrays(1, &m_vao);
+    glDeleteProgram(m_shader);
 
     this->doneCurrent();
 }
@@ -57,10 +61,66 @@ void Realtime::initializeGL() {
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
+    // Set the clear color
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+    // Shader setup
+    m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
+
+    // ================== Vertex Buffer Objects
+    // Generate VBO and store it in m_vbo
+    glGenBuffers(1, &m_vbo);
+    // Bind the VBO
+    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+
+    // construct std::vector of triangle data with colors
+    std::vector<GLfloat> triangleData = {
+        0.5f, -0.5f, 0.0f, // point 1
+        1.0f, 0.0f, 0.0f, // red
+        0.0f, 0.5f, 0.0f, // point 2
+        0.0f, 1.0f, 0.0f, // green
+        -0.5f, -0.5f, 0.0f, // point 3
+        0.0f, 0.0f, 1.0f // blue
+    };
+
+    // pass the triangle vector into VBO
+    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * triangleData.size(), triangleData.data(), GL_STATIC_DRAW);
+
+    // ================== Vertex Array Objects
+    // Generate VAO and store it in m_vao
+    glGenVertexArrays(1, &m_vao);
+    // Bind the VAO
+    glBindVertexArray(m_vao);
+
+    // add position and color attributes to VAO
+    // position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(0));
+    // color
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(3*sizeof(GLfloat)));
+
+    // ================== Returning to Default State
+    // unbind VBO and VAO
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+
 }
 
 void Realtime::paintGL() {
     // Students: anything requiring OpenGL calls every frame should be done here
+    // 1. clear the screen
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    // 2. bind the shader
+    glUseProgram(m_shader);
+    // bind the VAO
+    glBindVertexArray(m_vao);
+    // draw the VAO
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    // unbind the VAO
+    glBindVertexArray(0);
+    // unbind the shader
+    glUseProgram(0);
 }
 
 void Realtime::resizeGL(int w, int h) {

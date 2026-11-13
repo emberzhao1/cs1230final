@@ -127,6 +127,8 @@ void Cone::makeWedge(float currentTheta, float nextTheta) {
 void Cone::setVertexData() {
     // Task 10: create a full cone using the makeWedge() function you
     //          just implemented
+    m_param1 = std::max(1, m_param1);
+    m_param2 = std::max(2, m_param2);
     // Note: think about how param 2 comes into play here!
     float theta = glm::radians(360.0f)/static_cast<float>(m_param2);
     for (int i = 0; i < m_param2; i++){
