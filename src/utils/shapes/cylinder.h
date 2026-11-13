@@ -11,6 +11,11 @@ public:
 
 private:
     void insertVec3(std::vector<float> &data, glm::vec3 v);
+    void makeCapSlice(float currentTheta, float nextTheta, float y);
+    void makeCapTile(glm::vec3 topLeft, glm::vec3 topRight, glm::vec3 bottomLeft, glm::vec3 bottomRight, glm::vec3 normal);
+    void makeBodyTile(glm::vec3 topLeft,glm::vec3 topRight, glm::vec3 bottomLeft, glm::vec3 bottomRight);
+    void makeBodySlice(float currentTheta, float nextTheta);
+    void makeWedge(float currentTheta, float nextTheta);
     void setVertexData();
 
     std::vector<float> m_vertexData;
