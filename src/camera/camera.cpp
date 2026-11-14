@@ -148,4 +148,6 @@ glm::mat4 Camera::getPerspectiveMatrix(){
     return m_perspectiveMatrix;
 }
 
-
+void Camera::setHeightAngle(float angle){
+    m_heightAngle = angle;
+}

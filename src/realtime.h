@@ -13,6 +13,9 @@
 #include <QTime>
 #include <QTimer>
 
+#include "utils/sceneparser.h"
+#include "camera/camera.h"
+
 class Realtime : public QOpenGLWidget
 {
 public:
@@ -72,6 +75,9 @@ private:
     float  m_zoom;
 
     int m_cubeVertexCount;
+    int m_cylinderVertexCount;
+    int m_coneVertexCount;
+    int m_sphereVertexCount;
     GLuint m_cube_vbo;
     GLuint m_cube_vao;
     GLuint m_sphere_vbo;
@@ -81,4 +87,6 @@ private:
     GLuint m_cylinder_vbo;
     GLuint m_cylinder_vao;
 
+    RenderData m_renderData;
+    Camera m_camera;
 };

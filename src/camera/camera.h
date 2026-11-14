@@ -11,6 +11,8 @@
 
 class Camera {
 public:
+    Camera() = default;
+
     Camera(float width, float height, const SceneCameraData& cameraData);
     // Returns the view matrix for the current camera settings.
     glm::mat4 getViewMatrix() const;

@@ -124,21 +124,21 @@ void Realtime::initializeGL() {
     Cone cone;
     cone.updateParams(settings.shapeParameter1, settings.shapeParameter2);
     std::vector<float> coneData = cone.generateShape();
-    //m_cubeVertexCount = coneData.size() / 6;
+    m_coneVertexCount = coneData.size() / 6;
     setupShapeMesh(m_cone_vao, m_cone_vbo, coneData);
 
     // cylinder
     Cylinder cylinder;
     cylinder.updateParams(settings.shapeParameter1, settings.shapeParameter2);
     std::vector<float> cylinderData = cylinder.generateShape();
-    //m_cubeVertexCount = coneData.size() / 6;
+    m_cylinderVertexCount = cylinderData.size() / 6;
     setupShapeMesh(m_cylinder_vao, m_cylinder_vbo, cylinderData);
 
     // sphere
     Sphere sphere;
     sphere.updateParams(settings.shapeParameter1, settings.shapeParameter2);
     std::vector<float> sphereData = sphere.generateShape();
-    //m_cubeVertexCount = coneData.size() / 6;
+    m_sphereVertexCount = sphereData.size() / 6;
     setupShapeMesh(m_sphere_vao, m_sphere_vbo, sphereData);
 }
 /**
@@ -174,26 +174,50 @@ void Realtime::setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>
     glBindVertexArray(0);
 }
 
-void Realtime::paintGL() { // TODO: FIX FOR EACH SHAPE INSTEAD
+void Realtime::paintGL() {
     // Students: anything requiring OpenGL calls every frame should be done here
     // 1. clear the screen
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // 2. bind the shader
     glUseProgram(m_shader);
     // bind the VAO
-    //glBindVertexArray(m_vao);
-
-    // passing in m_model as a uniform into the shader program
-    GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
-    glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &m_model[0][0]);
-
     // passing in m_view into the shader program
     GLint viewLocation = glGetUniformLocation(m_shader, "viewMatrix");
+    //glm::mat4 viewMatrix = m_camera.
+
     glUniformMatrix4fv(viewLocation, 1, GL_FALSE, &m_view[0][0]);
 
     // passing in m_proj into the shader program
     GLint projLocation = glGetUniformLocation(m_shader, "projMatrix");
     glUniformMatrix4fv(projLocation, 1, GL_FALSE, &m_proj[0][0]);
+
+    // passing in m_model as a uniform into the shader program
+    GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
+    for (const RenderShapeData& shape : m_renderData.shapes) {
+        glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &shape.ctm[0][0]);
+        switch(shape.primitive.type){
+        case PrimitiveType::PRIMITIVE_CUBE:
+            glBindVertexArray(m_cube_vao);
+            glDrawArrays(GL_TRIANGLES, 0, m_cubeVertexCount);
+            break;
+        case PrimitiveType::PRIMITIVE_CONE:
+            glBindVertexArray(m_cone_vao);
+            glDrawArrays(GL_TRIANGLES, 0, m_coneVertexCount);
+            break;
+        case PrimitiveType::PRIMITIVE_CYLINDER:
+            glBindVertexArray(m_cylinder_vao);
+            glDrawArrays(GL_TRIANGLES, 0, m_cylinderVertexCount);
+            break;
+        case PrimitiveType::PRIMITIVE_SPHERE:
+            glBindVertexArray(m_sphere_vao);
+            glDrawArrays(GL_TRIANGLES, 0, m_sphereVertexCount);
+            break;
+        }
+
+    }
+
+    //glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &m_model[0][0]);
+
 
     // passing in m_ka into the fragment shader
 
@@ -224,7 +248,17 @@ void Realtime::resizeGL(int w, int h) {
 
 void Realtime::sceneChanged() {
 
-    update(); // asks for a PaintGL() call to occur
+    bool success = SceneParser::parse(settings.sceneFilePath, m_renderData);
+
+    if (success){
+        m_camera.setViewMatrix(m_renderData.cameraData.look, m_renderData.cameraData.up, m_renderData.cameraData.pos);
+        m_camera.setHeightAngle(m_renderData.cameraData.heightAngle);
+        m_camera.updatePixelDimensions(size().width(), size().height());
+        float theta_h = m_renderData.cameraData.heightAngle;
+        float theta_w = m_camera.getAspectRatio() * theta_h;
+        m_camera.setPerspectiveMatrix(theta_w, theta_h,settings.nearPlane, settings.farPlane);
+        update(); // asks for a PaintGL() call to occur
+    }
 }
 
 void Realtime::settingsChanged() {
