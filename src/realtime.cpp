@@ -7,6 +7,11 @@
 #include "settings.h"
 
 #include "shaderloader.h"
+#include "utils/shapes/cone.h"
+#include "utils/shapes/cylinder.h"
+#include "utils/shapes/cube.h"
+#include "utils/shapes/sphere.h"
+
 // ================== Rendering the Scene!
 
 Realtime::Realtime(QWidget *parent)
@@ -61,60 +66,146 @@ void Realtime::initializeGL() {
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
-    // Set the clear color
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    // Set clear color to black
+    glClearColor(0,0,0,1);
+
+    // // Enable depth testing
+    // glEnable(GL_DEPTH_TEST);
 
     // Shader setup
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
 
-    // ================== Vertex Buffer Objects
-    // Generate VBO and store it in m_vbo
-    glGenBuffers(1, &m_vbo);
-    // Bind the VBO
-    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+    //  // ================== Vertex Buffer Objects
+    // // lab 9
+    // // Generate VBO and store it in m_vbo
+    // glGenBuffers(1, &m_vbo);
+    // // Bind the VBO
+    // glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+    // // construct std::vector of triangle data with colors
+    // std::vector<GLfloat> triangleData = {
+    //     0.5f, -0.5f, 0.0f, // point 1
+    //     1.0f, 0.0f, 0.0f, // red
+    //     0.0f, 0.5f, 0.0f, // point 2
+    //     0.0f, 1.0f, 0.0f, // green
+    //     -0.5f, -0.5f, 0.0f, // point 3
+    //     0.0f, 0.0f, 1.0f // blue
+    // };
 
-    // construct std::vector of triangle data with colors
-    std::vector<GLfloat> triangleData = {
-        0.5f, -0.5f, 0.0f, // point 1
-        1.0f, 0.0f, 0.0f, // red
-        0.0f, 0.5f, 0.0f, // point 2
-        0.0f, 1.0f, 0.0f, // green
-        -0.5f, -0.5f, 0.0f, // point 3
-        0.0f, 0.0f, 1.0f // blue
-    };
+    // // pass the triangle vector into VBO
+    // glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * triangleData.size(), triangleData.data(), GL_STATIC_DRAW);
 
-    // pass the triangle vector into VBO
-    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * triangleData.size(), triangleData.data(), GL_STATIC_DRAW);
+    // // ================== Vertex Array Objects
+    // // Generate VAO and store it in m_vao
+    // glGenVertexArrays(1, &m_vao);
+    // // Bind the VAO
+    // glBindVertexArray(m_vao);
 
-    // ================== Vertex Array Objects
-    // Generate VAO and store it in m_vao
-    glGenVertexArrays(1, &m_vao);
-    // Bind the VAO
-    glBindVertexArray(m_vao);
-
-    // add position and color attributes to VAO
-    // position
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(0));
-    // color
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(3*sizeof(GLfloat)));
+    // // add position and color attributes to VAO
+    // // position
+    // glEnableVertexAttribArray(0);
+    // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(0));
+    // // color
+    // glEnableVertexAttribArray(1);
+    // glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(3*sizeof(GLfloat)));
 
     // ================== Returning to Default State
     // unbind VBO and VAO
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
+    // Cube
+    Cube cube;
+    cube.updateParams(settings.shapeParameter1);
+    std::vector<float> cubeData = cube.generateShape();
+    m_cubeVertexCount = cubeData.size() / 6;
+    setupShapeMesh(m_cube_vao, m_cube_vbo, cubeData);
+
+    // cone
+    Cone cone;
+    cone.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> coneData = cone.generateShape();
+    //m_cubeVertexCount = coneData.size() / 6;
+    setupShapeMesh(m_cone_vao, m_cone_vbo, coneData);
+
+    // cylinder
+    Cylinder cylinder;
+    cylinder.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> cylinderData = cylinder.generateShape();
+    //m_cubeVertexCount = coneData.size() / 6;
+    setupShapeMesh(m_cylinder_vao, m_cylinder_vbo, cylinderData);
+
+    // sphere
+    Sphere sphere;
+    sphere.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> sphereData = sphere.generateShape();
+    //m_cubeVertexCount = coneData.size() / 6;
+    setupShapeMesh(m_sphere_vao, m_sphere_vbo, sphereData);
+}
+/**
+ * @brief Realtime::setupShapeMesh helper function
+ * @param vao
+ * @param vbo
+ * @param data
+ */
+void Realtime::setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>&data){
+    // generate and bind data for cube
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+
+    // pass the cube vector into VBO
+    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(), GL_STATIC_DRAW);
+
+    // ================== Vertex Array Objects
+    // Generate VAO and store it in m_vao
+    glGenVertexArrays(1, &vao);
+    // Bind the VAO
+    glBindVertexArray(vao);
+
+    // add position and color attributes to VAO
+    // position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), reinterpret_cast<void*>(0));
+    // color
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), reinterpret_cast<void*>(3*sizeof(GLfloat)));
+
+    // unbind VBO and VAO
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
 }
 
-void Realtime::paintGL() {
+void Realtime::paintGL() { // TODO: FIX FOR EACH SHAPE INSTEAD
     // Students: anything requiring OpenGL calls every frame should be done here
     // 1. clear the screen
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // 2. bind the shader
     glUseProgram(m_shader);
     // bind the VAO
-    glBindVertexArray(m_vao);
+    //glBindVertexArray(m_vao);
+
+    // passing in m_model as a uniform into the shader program
+    GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
+    glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &m_model[0][0]);
+
+    // passing in m_view into the shader program
+    GLint viewLocation = glGetUniformLocation(m_shader, "viewMatrix");
+    glUniformMatrix4fv(viewLocation, 1, GL_FALSE, &m_view[0][0]);
+
+    // passing in m_proj into the shader program
+    GLint projLocation = glGetUniformLocation(m_shader, "projMatrix");
+    glUniformMatrix4fv(projLocation, 1, GL_FALSE, &m_proj[0][0]);
+
+    // passing in m_ka into the fragment shader
+
+    // passing in shininess into the shader
+
+    // passing in m_ks into the shader
+
+    // passing in world-space camera position into the sahder
+    GLint worldCamLocation = glGetUniformLocation(m_shader, "worldCameraPosition");
+    glm::vec4 position = glm::inverse(m_view) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    glUniform4f(worldCamLocation, position.x, position.y, position.z, position.w);
+
     // draw the VAO
     glDrawArrays(GL_TRIANGLES, 0, 3);
     // unbind the VAO
@@ -128,6 +219,7 @@ void Realtime::resizeGL(int w, int h) {
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
+    // TODO: resize projection matrix
 }
 
 void Realtime::sceneChanged() {

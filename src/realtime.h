@@ -37,6 +37,7 @@ private:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void timerEvent(QTimerEvent *event) override;
+    void setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>&data);
 
     // Tick Related Variables
     int m_timer;                                        // Stores timer which attempts to run ~60 times per second
@@ -53,4 +54,31 @@ private:
     GLuint m_shader; // Stores id of shader program
     GLuint m_vbo;    // Stores id of VBO
     GLuint m_vao;    // Stores id of VAO
+
+    glm::mat4 m_model = glm::mat4(1);
+    glm::mat4 m_view  = glm::mat4(1);
+    glm::mat4 m_proj  = glm::mat4(1);
+
+    glm::vec4 m_lightPos; // The world-space position of the point light
+
+    float m_ka;
+    float m_kd;
+    float m_ks;
+    float m_shininess;
+
+    QPoint m_prevMousePos;
+    float  m_angleX;
+    float  m_angleY;
+    float  m_zoom;
+
+    int m_cubeVertexCount;
+    GLuint m_cube_vbo;
+    GLuint m_cube_vao;
+    GLuint m_sphere_vbo;
+    GLuint m_sphere_vao;
+    GLuint m_cone_vbo;
+    GLuint m_cone_vao;
+    GLuint m_cylinder_vbo;
+    GLuint m_cylinder_vao;
+
 };

@@ -116,3 +116,36 @@ float Camera::getAperture() const {
     throw std::runtime_error("not implemented");
 }
 
+void Camera::setPerspectiveMatrix(float theta_w, float theta_h, float near, float far) {
+    // c = unhinging ratio
+    float c = -near/far;
+    glm::mat4 scale;
+    scale[0] = glm::vec4(1/(far * tan(theta_w/2)), 0.0f, 0.0f, 0.0f);
+    scale[1] = glm::vec4(0.0f, 1/(far * tan(theta_h/2)), 0.0f, 0.0f);
+    scale[2] = glm::vec4(0.0f, 0.0f, 1/far, 0.0f);
+    scale[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+    // 'unhinging' transformation matrix to map perspective to parallel
+    glm::mat4 mpp;
+    mpp[0] = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    mpp[1] = glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+    mpp[2] = glm::vec4(0.0f, 0.0f, 1/(1 +c), -1.0f);
+    mpp[3] = glm::vec4(0.0f, 0.0f, -c/(1 + c), 0.0f);
+
+    // remapping z for openGL matrix
+    glm::mat4 remap_z(1.0f);
+    remap_z[2] = glm::vec4(0.0f, 0.0f, -2.0f, 0.0f);
+    remap_z[3] = glm::vec4(0.0f, 0.0f, -1.0f, 1.0f);
+
+    // perspective matrix
+    glm::mat4 perspective = remap_z * mpp * scale;
+
+    // OpenGL homogenizes for us
+    m_perspectiveMatrix = perspective;
+}
+
+glm::mat4 Camera::getPerspectiveMatrix(){
+    return m_perspectiveMatrix;
+}
+
+

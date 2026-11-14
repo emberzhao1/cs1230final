@@ -20,9 +20,9 @@ public:
 
     void setViewMatrix(glm::vec4 look, glm::vec4 up, glm::vec4 pos);
 
-    void setProjectionMatrix();
+    void setPerspectiveMatrix(float theta_w, float theta_h, float near, float far);
 
-    glm::mat4 getProjectionMatrix() const;
+    glm::mat4 getPerspectiveMatrix();
 
     // Returns the aspect ratio of the camera.
     float getAspectRatio() const;
@@ -53,8 +53,7 @@ public:
 private:
     glm::mat4 m_viewMatrix;
     glm::mat4 m_viewMatrixInverse;
-    glm::mat4 m_projMatrix;
-    glm::mat4 m_projMatrixInverse;
+    glm::mat4 m_perspectiveMatrix;
     glm::vec4 m_u;
     glm::vec4 m_v;
     glm::vec4 m_w;
