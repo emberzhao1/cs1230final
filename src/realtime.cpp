@@ -67,51 +67,13 @@ void Realtime::initializeGL() {
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
     // Set clear color to black
-    glClearColor(0,0,0,1);
+    glClearColor(0.2,0.3,0.4,1);
 
     // // Enable depth testing
-    // glEnable(GL_DEPTH_TEST);
+    glEnable(GL_DEPTH_TEST);
 
     // Shader setup
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
-
-    //  // ================== Vertex Buffer Objects
-    // // lab 9
-    // // Generate VBO and store it in m_vbo
-    // glGenBuffers(1, &m_vbo);
-    // // Bind the VBO
-    // glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    // // construct std::vector of triangle data with colors
-    // std::vector<GLfloat> triangleData = {
-    //     0.5f, -0.5f, 0.0f, // point 1
-    //     1.0f, 0.0f, 0.0f, // red
-    //     0.0f, 0.5f, 0.0f, // point 2
-    //     0.0f, 1.0f, 0.0f, // green
-    //     -0.5f, -0.5f, 0.0f, // point 3
-    //     0.0f, 0.0f, 1.0f // blue
-    // };
-
-    // // pass the triangle vector into VBO
-    // glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * triangleData.size(), triangleData.data(), GL_STATIC_DRAW);
-
-    // // ================== Vertex Array Objects
-    // // Generate VAO and store it in m_vao
-    // glGenVertexArrays(1, &m_vao);
-    // // Bind the VAO
-    // glBindVertexArray(m_vao);
-
-    // // add position and color attributes to VAO
-    // // position
-    // glEnableVertexAttribArray(0);
-    // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(0));
-    // // color
-    // glEnableVertexAttribArray(1);
-    // glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<void*>(3*sizeof(GLfloat)));
-
-    // ================== Returning to Default State
-    // unbind VBO and VAO
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
 
     // Cube
     Cube cube;
@@ -148,18 +110,18 @@ void Realtime::initializeGL() {
  * @param data
  */
 void Realtime::setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>&data){
+    // ================== Vertex Array Objects
+    // Generate VAO and store it in m_vao
+    glGenVertexArrays(1, &vao);
+    // Bind the VAO
+    glBindVertexArray(vao);
+
     // generate and bind data for cube
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
     // pass the cube vector into VBO
     glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * data.size(), data.data(), GL_STATIC_DRAW);
-
-    // ================== Vertex Array Objects
-    // Generate VAO and store it in m_vao
-    glGenVertexArrays(1, &vao);
-    // Bind the VAO
-    glBindVertexArray(vao);
 
     // add position and color attributes to VAO
     // position
@@ -183,13 +145,23 @@ void Realtime::paintGL() {
     // bind the VAO
     // passing in m_view into the shader program
     GLint viewLocation = glGetUniformLocation(m_shader, "viewMatrix");
-    //glm::mat4 viewMatrix = m_camera.
+    glm::mat4 viewMatrix = m_camera.getViewMatrix();
+    glUniformMatrix4fv(viewLocation, 1, GL_FALSE, &viewMatrix[0][0]);
 
-    glUniformMatrix4fv(viewLocation, 1, GL_FALSE, &m_view[0][0]);
-
-    // passing in m_proj into the shader program
     GLint projLocation = glGetUniformLocation(m_shader, "projMatrix");
-    glUniformMatrix4fv(projLocation, 1, GL_FALSE, &m_proj[0][0]);
+    glm::mat4 projMatrix = m_camera.getProjectionMatrix();
+    // passing in m_proj into the shader program
+    glUniformMatrix4fv(projLocation, 1, GL_FALSE, &projMatrix[0][0]);
+
+    // qDebug() << "view matrix";
+    // for (int i = 0; i < 4; i++){
+    //     qDebug() << viewMatrix[0][i] << viewMatrix[1][i] << viewMatrix[2][i] << viewMatrix[3][i];
+    // }
+
+    // qDebug() << "proj matrix";
+    // for (int i = 0; i < 4; i++){
+    //     qDebug() << projMatrix[0][i] << projMatrix[1][i] << projMatrix[2][i] << projMatrix[3][i];
+    // }
 
     // passing in m_model as a uniform into the shader program
     GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
@@ -227,11 +199,11 @@ void Realtime::paintGL() {
 
     // passing in world-space camera position into the sahder
     GLint worldCamLocation = glGetUniformLocation(m_shader, "worldCameraPosition");
-    glm::vec4 position = glm::inverse(m_view) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    glm::vec4 position = m_camera.getViewMatrixInverse() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
     glUniform4f(worldCamLocation, position.x, position.y, position.z, position.w);
 
     // draw the VAO
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    //glDrawArrays(GL_TRIANGLES, 0, 3);
     // unbind the VAO
     glBindVertexArray(0);
     // unbind the shader
@@ -250,13 +222,19 @@ void Realtime::sceneChanged() {
 
     bool success = SceneParser::parse(settings.sceneFilePath, m_renderData);
 
+    qDebug() << "Parse Success:" << success;
+    qDebug() << "Number of Shapes:" << m_renderData.shapes.size();
+    qDebug() << "Camera Pos:" << m_renderData.cameraData.pos.x
+                              << m_renderData.cameraData.pos.y
+                              << m_renderData.cameraData.pos.z;
+
     if (success){
         m_camera.setViewMatrix(m_renderData.cameraData.look, m_renderData.cameraData.up, m_renderData.cameraData.pos);
         m_camera.setHeightAngle(m_renderData.cameraData.heightAngle);
         m_camera.updatePixelDimensions(size().width(), size().height());
         float theta_h = m_renderData.cameraData.heightAngle;
         float theta_w = m_camera.getAspectRatio() * theta_h;
-        m_camera.setPerspectiveMatrix(theta_w, theta_h,settings.nearPlane, settings.farPlane);
+        m_camera.setProjectionMatrix(theta_w, theta_h,settings.nearPlane, settings.farPlane);
         update(); // asks for a PaintGL() call to occur
     }
 }

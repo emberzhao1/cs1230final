@@ -58,9 +58,9 @@ private:
     GLuint m_vbo;    // Stores id of VBO
     GLuint m_vao;    // Stores id of VAO
 
-    glm::mat4 m_model = glm::mat4(1);
-    glm::mat4 m_view  = glm::mat4(1);
-    glm::mat4 m_proj  = glm::mat4(1);
+    //glm::mat4 m_model = glm::mat4(1);
+    //glm::mat4 m_view  = glm::mat4(1);
+    //glm::mat4 m_proj  = glm::mat4(1);
 
     glm::vec4 m_lightPos; // The world-space position of the point light
 

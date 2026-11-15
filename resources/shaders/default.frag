@@ -20,14 +20,14 @@ void main() {
    //          to make sure your normals are correct.
    fragColor = vec4(abs(worldNormal), 1.0);
 
-   vec3 normal = normalize(worldNormal);
-   vec3 lightDir = normalize(vec3(lightPosition) - worldPosition);
-   float diffuse = k_d * max(0.0, dot(normal, lightDir));
-   vec3 reflectDir = reflect(-lightDir, normal);
-   vec3 viewDir = normalize(vec3(worldCameraPosition) - worldPosition);
-   float specDot = max(0.0, dot(reflectDir, viewDir));
-   float specular = k_s * pow(specDot, shininess);
-   float intensity = k_a + diffuse + specular;
+   // vec3 normal = normalize(worldNormal);
+   // vec3 lightDir = normalize(vec3(lightPosition) - worldPosition);
+   // float diffuse = k_d * max(0.0, dot(normal, lightDir));
+   // vec3 reflectDir = reflect(-lightDir, normal);
+   // vec3 viewDir = normalize(vec3(worldCameraPosition) - worldPosition);
+   // float specDot = max(0.0, dot(reflectDir, viewDir));
+   // float specular = k_s * pow(specDot, shininess);
+   // float intensity = k_a + diffuse + specular;
 
-   fragColor = vec4(vec3(intensity), 1.0);
+   // fragColor = vec4(vec3(intensity), 1.0);
 }

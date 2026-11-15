@@ -83,13 +83,17 @@ float Camera::getHeightAngle() const {
 }
 
 void Camera::updatePixelDimensions(int width, int height) {
+    if (height <= 0){
+        return;
+    }
+    m_aspectRatio = static_cast<float>(width) / static_cast<float>(height);
     // field of view y
     float fovY = std::tan(m_heightAngle / 2.0f);
     // dx = U/W
-    m_dx = 2.0f * m_aspectRatio * fovY/ width;
+    m_dx = 2.0f * m_aspectRatio * fovY/ static_cast<float>(width);
 
     // dy = V/H
-    m_dy = 2.0f * fovY / height;
+    m_dy = 2.0f * fovY / static_cast<float>(height);
 
 }
 
@@ -116,7 +120,7 @@ float Camera::getAperture() const {
     throw std::runtime_error("not implemented");
 }
 
-void Camera::setPerspectiveMatrix(float theta_w, float theta_h, float near, float far) {
+void Camera::setProjectionMatrix(float theta_w, float theta_h, float near, float far) {
     // c = unhinging ratio
     float c = -near/far;
     glm::mat4 scale;
@@ -141,11 +145,11 @@ void Camera::setPerspectiveMatrix(float theta_w, float theta_h, float near, floa
     glm::mat4 perspective = remap_z * mpp * scale;
 
     // OpenGL homogenizes for us
-    m_perspectiveMatrix = perspective;
+    m_projectionMatrix = perspective;
 }
 
-glm::mat4 Camera::getPerspectiveMatrix(){
-    return m_perspectiveMatrix;
+glm::mat4 Camera::getProjectionMatrix(){
+    return m_projectionMatrix;
 }
 
 void Camera::setHeightAngle(float angle){
