@@ -41,6 +41,7 @@ private:
     void mouseMoveEvent(QMouseEvent *event) override;
     void timerEvent(QTimerEvent *event) override;
     void setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>&data);
+    void updateShapeData();
 
     // Tick Related Variables
     int m_timer;                                        // Stores timer which attempts to run ~60 times per second
@@ -86,7 +87,13 @@ private:
     GLuint m_cone_vao;
     GLuint m_cylinder_vbo;
     GLuint m_cylinder_vao;
+    bool m_isInitialized = false; // defense check against settingsChanged()
 
     RenderData m_renderData;
     Camera m_camera;
+
+    GLuint m_kaLoc;
+    GLuint m_ksLoc;
+    GLuint m_shininessLoc;
+
 };

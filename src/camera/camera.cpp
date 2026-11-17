@@ -74,6 +74,10 @@ float Camera::getAspectRatio() const {
     return m_aspectRatio;
 }
 
+void Camera::setAspectRatio(float ratio) {
+    m_aspectRatio = ratio;
+}
+
 /**
  * @brief Camera::getHeightAngle
  * @return m_heightAngle

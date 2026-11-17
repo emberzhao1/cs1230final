@@ -75,33 +75,18 @@ void Realtime::initializeGL() {
     // Shader setup
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
 
-    // Cube
-    Cube cube;
-    cube.updateParams(settings.shapeParameter1);
-    std::vector<float> cubeData = cube.generateShape();
-    m_cubeVertexCount = cubeData.size() / 6;
-    setupShapeMesh(m_cube_vao, m_cube_vbo, cubeData);
+    updateShapeData();
 
-    // cone
-    Cone cone;
-    cone.updateParams(settings.shapeParameter1, settings.shapeParameter2);
-    std::vector<float> coneData = cone.generateShape();
-    m_coneVertexCount = coneData.size() / 6;
-    setupShapeMesh(m_cone_vao, m_cone_vbo, coneData);
+    // passing in m_ka into the fragment shader
+    GLint m_kaLoc = glGetUniformLocation(m_shader, "k_a");
 
-    // cylinder
-    Cylinder cylinder;
-    cylinder.updateParams(settings.shapeParameter1, settings.shapeParameter2);
-    std::vector<float> cylinderData = cylinder.generateShape();
-    m_cylinderVertexCount = cylinderData.size() / 6;
-    setupShapeMesh(m_cylinder_vao, m_cylinder_vbo, cylinderData);
+    // passing in m_ks into the shader
+    GLint m_ksLoc = glGetUniformLocation(m_shader, "k_s");
 
-    // sphere
-    Sphere sphere;
-    sphere.updateParams(settings.shapeParameter1, settings.shapeParameter2);
-    std::vector<float> sphereData = sphere.generateShape();
-    m_sphereVertexCount = sphereData.size() / 6;
-    setupShapeMesh(m_sphere_vao, m_sphere_vbo, sphereData);
+    // passing in shininess into the shader
+    GLint m_shiniessLoc = glGetUniformLocation(m_shader, "shininess");
+
+    m_isInitialized = true;
 }
 /**
  * @brief Realtime::setupShapeMesh helper function
@@ -165,8 +150,18 @@ void Realtime::paintGL() {
 
     // passing in m_model as a uniform into the shader program
     GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
+
+    // passing in world-space camera position into the sahder
+    GLint worldCamLocation = glGetUniformLocation(m_shader, "worldCameraPosition");
+    glm::vec4 position = m_camera.getViewMatrixInverse() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    glUniform4f(worldCamLocation, position.x, position.y, position.z, position.w);
+
     for (const RenderShapeData& shape : m_renderData.shapes) {
         glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &shape.ctm[0][0]);
+        // glUniform4fv(m_kaLoc, m_ka);
+        // glUniform1f(m_ksLoc, m_ks);
+        // glUniform1f(m_shininessLoc, m_shininess);
+
         switch(shape.primitive.type){
         case PrimitiveType::PRIMITIVE_CUBE:
             glBindVertexArray(m_cube_vao);
@@ -191,17 +186,6 @@ void Realtime::paintGL() {
     //glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &m_model[0][0]);
 
 
-    // passing in m_ka into the fragment shader
-
-    // passing in shininess into the shader
-
-    // passing in m_ks into the shader
-
-    // passing in world-space camera position into the sahder
-    GLint worldCamLocation = glGetUniformLocation(m_shader, "worldCameraPosition");
-    glm::vec4 position = m_camera.getViewMatrixInverse() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
-    glUniform4f(worldCamLocation, position.x, position.y, position.z, position.w);
-
     // draw the VAO
     //glDrawArrays(GL_TRIANGLES, 0, 3);
     // unbind the VAO
@@ -215,18 +199,28 @@ void Realtime::resizeGL(int w, int h) {
     glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
-    // TODO: resize projection matrix
+
+    // set aspect ratio
+    float aspectRatio = static_cast<float>(w) / static_cast<float>(h);
+    m_camera.setAspectRatio(aspectRatio);
+
+    // fov angles
+    float theta_h = m_renderData.cameraData.heightAngle;
+    float theta_w = aspectRatio * theta_h;
+
+    // update projection matrix
+    m_camera.setProjectionMatrix(theta_w, theta_h, settings.nearPlane, settings.farPlane);
 }
 
 void Realtime::sceneChanged() {
 
     bool success = SceneParser::parse(settings.sceneFilePath, m_renderData);
 
-    qDebug() << "Parse Success:" << success;
-    qDebug() << "Number of Shapes:" << m_renderData.shapes.size();
-    qDebug() << "Camera Pos:" << m_renderData.cameraData.pos.x
-                              << m_renderData.cameraData.pos.y
-                              << m_renderData.cameraData.pos.z;
+    // qDebug() << "Parse Success:" << success;
+    // qDebug() << "Number of Shapes:" << m_renderData.shapes.size();
+    // qDebug() << "Camera Pos:" << m_renderData.cameraData.pos.x
+    //                           << m_renderData.cameraData.pos.y
+    //                           << m_renderData.cameraData.pos.z;
 
     if (success){
         m_camera.setViewMatrix(m_renderData.cameraData.look, m_renderData.cameraData.up, m_renderData.cameraData.pos);
@@ -240,10 +234,48 @@ void Realtime::sceneChanged() {
 }
 
 void Realtime::settingsChanged() {
-
+    // has everything been initialized by initializeGL()?
+    if (!m_isInitialized){
+        return;
+    }
+    // bind openGl context for UI triggers
+    makeCurrent();
+    float theta_h = m_renderData.cameraData.heightAngle;
+    float theta_w = m_camera.getAspectRatio() * theta_h;
+    m_camera.setProjectionMatrix(theta_w, theta_h, settings.nearPlane, settings.farPlane);
+    updateShapeData();
     update(); // asks for a PaintGL() call to occur
 }
 
+void Realtime::updateShapeData(){
+    // Cube
+    Cube cube;
+    cube.updateParams(settings.shapeParameter1);
+    std::vector<float> cubeData = cube.generateShape();
+    m_cubeVertexCount = cubeData.size() / 6;
+    setupShapeMesh(m_cube_vao, m_cube_vbo, cubeData);
+
+    // cone
+    Cone cone;
+    cone.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> coneData = cone.generateShape();
+    m_coneVertexCount = coneData.size() / 6;
+    setupShapeMesh(m_cone_vao, m_cone_vbo, coneData);
+
+    // cylinder
+    Cylinder cylinder;
+    cylinder.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> cylinderData = cylinder.generateShape();
+    m_cylinderVertexCount = cylinderData.size() / 6;
+    setupShapeMesh(m_cylinder_vao, m_cylinder_vbo, cylinderData);
+
+    // sphere
+    Sphere sphere;
+    sphere.updateParams(settings.shapeParameter1, settings.shapeParameter2);
+    std::vector<float> sphereData = sphere.generateShape();
+    m_sphereVertexCount = sphereData.size() / 6;
+    setupShapeMesh(m_sphere_vao, m_sphere_vbo, sphereData);
+}
 // ================== Camera Movement!
 
 void Realtime::keyPressEvent(QKeyEvent *event) {

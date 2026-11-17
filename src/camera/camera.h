@@ -29,6 +29,8 @@ public:
     // Returns the aspect ratio of the camera.
     float getAspectRatio() const;
 
+    void setAspectRatio(float ratio);
+
     // Returns the height angle of the camera in RADIANS.
     float getHeightAngle() const;
 
