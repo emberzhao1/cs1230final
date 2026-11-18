@@ -92,8 +92,21 @@ private:
     RenderData m_renderData;
     Camera m_camera;
 
+    GLint m_modelLoc;
+    GLint m_viewLoc;
+    GLint m_projLoc;
+    GLint m_camLoc;
+
     GLuint m_kaLoc;
     GLuint m_ksLoc;
+    GLuint m_kdLoc;
+
+    GLuint m_cAmbientLoc;
+    GLuint m_cSpecularLoc;
+    GLuint m_cDiffuseLoc;
     GLuint m_shininessLoc;
+
+    // GLint m_lightColorLoc;
+    // GLint m_lightPosLoc;
 
 };

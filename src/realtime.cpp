@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <iostream>
+#include <glm/gtc/type_ptr.hpp>
 #include "settings.h"
 
 #include "shaderloader.h"
@@ -11,6 +12,7 @@
 #include "utils/shapes/cylinder.h"
 #include "utils/shapes/cube.h"
 #include "utils/shapes/sphere.h"
+
 
 // ================== Rendering the Scene!
 
@@ -67,7 +69,7 @@ void Realtime::initializeGL() {
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
     // Set clear color to black
-    glClearColor(0.2,0.3,0.4,1);
+    glClearColor(0,0.4,0.4,1);
 
     // // Enable depth testing
     glEnable(GL_DEPTH_TEST);
@@ -77,14 +79,22 @@ void Realtime::initializeGL() {
 
     updateShapeData();
 
-    // passing in m_ka into the fragment shader
-    GLint m_kaLoc = glGetUniformLocation(m_shader, "k_a");
+    m_modelLoc = glGetUniformLocation(m_shader, "modelMatrix");
+    m_viewLoc = glGetUniformLocation(m_shader, "viewMatrix");
+    m_projLoc = glGetUniformLocation(m_shader, "projMatrix");
+    m_camLoc = glGetUniformLocation(m_shader, "worldCameraPosition");
 
-    // passing in m_ks into the shader
-    GLint m_ksLoc = glGetUniformLocation(m_shader, "k_s");
+    m_kaLoc = glGetUniformLocation(m_shader, "ka");
+    m_ksLoc = glGetUniformLocation(m_shader, "ks");
+    m_kdLoc = glGetUniformLocation(m_shader, "kd");
 
-    // passing in shininess into the shader
-    GLint m_shiniessLoc = glGetUniformLocation(m_shader, "shininess");
+    m_shininessLoc = glGetUniformLocation(m_shader, "shininess");
+    m_cAmbientLoc = glGetUniformLocation(m_shader, "cAmbient");
+    m_cDiffuseLoc = glGetUniformLocation(m_shader, "cDiffuse");
+    m_cSpecularLoc = glGetUniformLocation(m_shader, "cSpecular");
+
+/*    m_lightColorLoc = glGetUniformLocation(m_shader, "lightColor");
+    m_lightPosLoc = glGetUniformLocation(m_shader, "lightPosition");*/
 
     m_isInitialized = true;
 }
@@ -127,38 +137,50 @@ void Realtime::paintGL() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // 2. bind the shader
     glUseProgram(m_shader);
+
+    // glUniform4f(m_lightColorLoc, 1.0f, 1.0f, 1.0f, 1.0f); // passing 1hite color
+    // glUniform4f(m_lightPosLoc, 0.0f, 5.0f, 0.0f, 1.0f);
     // bind the VAO
     // passing in m_view into the shader program
-    GLint viewLocation = glGetUniformLocation(m_shader, "viewMatrix");
     glm::mat4 viewMatrix = m_camera.getViewMatrix();
-    glUniformMatrix4fv(viewLocation, 1, GL_FALSE, &viewMatrix[0][0]);
+    glUniformMatrix4fv(m_viewLoc, 1, GL_FALSE, &viewMatrix[0][0]);
 
-    GLint projLocation = glGetUniformLocation(m_shader, "projMatrix");
     glm::mat4 projMatrix = m_camera.getProjectionMatrix();
     // passing in m_proj into the shader program
-    glUniformMatrix4fv(projLocation, 1, GL_FALSE, &projMatrix[0][0]);
+    glUniformMatrix4fv(m_projLoc, 1, GL_FALSE, &projMatrix[0][0]);
 
-    // qDebug() << "view matrix";
-    // for (int i = 0; i < 4; i++){
-    //     qDebug() << viewMatrix[0][i] << viewMatrix[1][i] << viewMatrix[2][i] << viewMatrix[3][i];
-    // }
-
-    // qDebug() << "proj matrix";
-    // for (int i = 0; i < 4; i++){
-    //     qDebug() << projMatrix[0][i] << projMatrix[1][i] << projMatrix[2][i] << projMatrix[3][i];
-    // }
-
-    // passing in m_model as a uniform into the shader program
-    GLint modelLocation = glGetUniformLocation(m_shader, "modelMatrix");
 
     // passing in world-space camera position into the sahder
-    GLint worldCamLocation = glGetUniformLocation(m_shader, "worldCameraPosition");
     glm::vec4 position = m_camera.getViewMatrixInverse() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
-    glUniform4f(worldCamLocation, position.x, position.y, position.z, position.w);
+    glUniform4f(m_camLoc, position.x, position.y, position.z, position.w);
 
+    // glUniform1f(m_kaLoc, m_renderData.globalData.ka);
+    // glUniform1f(m_ksLoc, m_renderData.globalData.ks);
+    // glUniform1f(m_kdLoc, m_renderData.globalData.kd);
+
+    glUniform1f(m_kaLoc, 0.3f);
+    glUniform1f(m_kdLoc, 0.7f);
+    glUniform1f(m_ksLoc, 0.5f);
+
+    int numLights = static_cast<int>(m_renderData.lights.size());
+    glUniform1i(glGetUniformLocation(m_shader, "numLights"), numLights);
+    for (int i = 0; i < numLights; i++){
+        const SceneLightData& light = m_renderData.lights[i];
+        std::string base = "lights[" + std::to_string(i) + "].";
+        glUniform1i(glGetUniformLocation(m_shader, (base + "type").c_str()), static_cast<int>(light.type));
+        glUniform4fv(glGetUniformLocation(m_shader, (base + "color").c_str()), 1, glm::value_ptr(light.color));
+        glUniform4fv(glGetUniformLocation(m_shader, (base + "position").c_str()), 1, glm::value_ptr(light.pos));
+        glUniform4fv(glGetUniformLocation(m_shader, (base + "direction").c_str()), 1, glm::value_ptr(light.dir));
+        glUniform3fv(glGetUniformLocation(m_shader, (base + "function").c_str()), 1, glm::value_ptr(light.function));
+        glUniform1f(glGetUniformLocation(m_shader, (base + "angle").c_str()), light.angle);
+        glUniform1f(glGetUniformLocation(m_shader, (base + "penumbra").c_str()), light.penumbra);
+    }
     for (const RenderShapeData& shape : m_renderData.shapes) {
-        glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &shape.ctm[0][0]);
-        // glUniform4fv(m_kaLoc, m_ka);
+        glUniformMatrix4fv(m_modelLoc, 1, GL_FALSE, &shape.ctm[0][0]);
+        glUniform4fv(m_cAmbientLoc, 1, glm::value_ptr(shape.primitive.material.cAmbient));
+        glUniform4fv(m_cDiffuseLoc, 1, glm::value_ptr(shape.primitive.material.cDiffuse));
+        glUniform4fv(m_cSpecularLoc, 1, glm::value_ptr(shape.primitive.material.cSpecular));
+        glUniform1f(m_shininessLoc, shape.primitive.material.shininess);
         // glUniform1f(m_ksLoc, m_ks);
         // glUniform1f(m_shininessLoc, m_shininess);
 
