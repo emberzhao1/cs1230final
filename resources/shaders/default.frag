@@ -71,11 +71,11 @@ void main() {
       vec3 lightDir;
       float fatt = 1.0;
       float fspot = 1.0;
-      if (light.type == 0){ // directional
-         lightDir = normalize(-vec3(light.direction));
+      if (light.type == 1){ // directional
+         lightDir = normalize(vec3(-light.direction));
          fatt = 1.0;
          fspot = 1.0;
-      }else if (light.type == 1){ // point
+      }else if (light.type == 0){ // point
          vec3 lightPos = vec3(light.position);
          vec3 dirToLight = lightPos - worldPosition;
          float dist = length(dirToLight);
@@ -103,6 +103,9 @@ void main() {
 
       totalDiffuse += fatt * fspot * light.color * diffuse;
       totalSpecular += fatt * fspot * light.color * specularColor;
+
+      //fragColor = vec4(diffuse, 1.0);
+      // return;
    }
 
    vec4 ambient = ka * cAmbient;

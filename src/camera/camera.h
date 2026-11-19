@@ -36,7 +36,7 @@ public:
 
     void setHeightAngle(float angle);
 
-    void updatePixelDimensions(int width, int height);
+    void updatePixelDimensions(int width, int height, float nearPlane, float farPlane);
 
     float getDx(int width) const;
 
@@ -54,13 +54,21 @@ public:
 
     glm::vec4 getU() const;
     glm::vec4 getV() const;
+
+    void translateCamera(std::string key, float distance);
+    void rotateYaw(float deltaX);
+    void rotatePitch(float deltaY);
 private:
+    glm::vec3 rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle);
     glm::mat4 m_viewMatrix;
     glm::mat4 m_viewMatrixInverse;
     glm::mat4 m_projectionMatrix;
     glm::vec4 m_u;
     glm::vec4 m_v;
     glm::vec4 m_w;
+    glm::vec4 m_look;
+    glm::vec4 m_up;
+    glm::vec4 m_pos;
     float m_heightAngle;
     float m_aspectRatio;
     float m_dx;

@@ -4,7 +4,7 @@
 
 Camera::Camera(float width, float height, const SceneCameraData& cameraData):
     m_heightAngle(cameraData.heightAngle),
-    m_aspectRatio(width / height) {
+    m_aspectRatio(width / height), m_look(cameraData.look), m_up(cameraData.up), m_pos(cameraData.pos) {
     setViewMatrix(cameraData.look, cameraData.up, cameraData.pos);
 }
 /**
@@ -30,6 +30,9 @@ void Camera::setViewMatrix(glm::vec4 look, glm::vec4 up, glm::vec4 pos){
     // pos - where is the camera located with respect to the origin in the world coordinate system?
     // look - the direction the camera is pointing
     //  up - the rotation of the camera about look
+    m_look = look;
+    m_pos = pos;
+    m_up = up;
     // 1. find w,v,u coordinates
     // w = -look
     m_w = glm::normalize(-look);
@@ -86,7 +89,7 @@ float Camera::getHeightAngle() const {
     return m_heightAngle;
 }
 
-void Camera::updatePixelDimensions(int width, int height) {
+void Camera::updatePixelDimensions(int width, int height, float nearPlane, float farPlane) {
     if (height <= 0){
         return;
     }
@@ -99,6 +102,9 @@ void Camera::updatePixelDimensions(int width, int height) {
     // dy = V/H
     m_dy = 2.0f * fovY / static_cast<float>(height);
 
+    float theta_h = (m_heightAngle > 3.15f) ? glm::radians(m_heightAngle) : m_heightAngle;
+    float theta_w = 2.0f * std::atan(m_aspectRatio * std::tan(theta_h/2.0f));
+    setProjectionMatrix(theta_w, theta_h, nearPlane, farPlane);
 }
 
 float Camera::getDx(int width) const{
@@ -158,4 +164,59 @@ glm::mat4 Camera::getProjectionMatrix(){
 
 void Camera::setHeightAngle(float angle){
     m_heightAngle = angle;
+}
+
+void Camera::translateCamera(std::string key, float distance){
+    glm::vec3 lookDir = glm::normalize(glm::vec3(m_look));
+    glm::vec3 upDir = glm::normalize(glm::vec3(m_up));
+
+    glm::vec3 rightDir = glm::normalize(glm::cross(lookDir, upDir));
+    glm::vec3 worldUp = glm::vec3(0.0f, 1.0f, 0.0f);
+
+    if (key == "W"){ // look
+        m_pos += glm::vec4(lookDir * distance, 0.0f);
+    } if (key == "S"){ // -look
+        m_pos -= glm::vec4(lookDir * distance, 0.0f);
+    } if (key == "A"){ // left
+        m_pos -= glm::vec4(rightDir * distance, 0.0f);
+    } if (key == "D"){ // right
+        m_pos += glm::vec4(rightDir * distance, 0.0f);
+    } if (key == "space"){ // world space vector (0,1,0)
+        m_pos += glm::vec4(worldUp * distance, 0.0f);
+    } if (key == "ctrl"){ // world space vector (0,-1,0)
+        m_pos -= glm::vec4(worldUp * distance, 0.0f);
+    }
+
+    setViewMatrix(m_look, m_up, m_pos);
+}
+void Camera::rotateYaw(float deltaX){
+    // sensitivity scale factor (TODO: rn is 0.005 radians per pixel)
+    float angle = deltaX * 0.005f;
+    glm::vec3 worldY = glm::vec3(0.0f, 1.0f, 0.0f);
+
+    // rotate look and up around world Y (0,1,0)
+    glm::vec3 look3 = rotateVector(glm::vec3(m_look), worldY, angle);
+    glm::vec3 up3 = rotateVector(glm::vec3(m_up), worldY, angle);
+
+    setViewMatrix(glm::vec4(look3, 0.0f), glm::vec4(up3, 0.0f), m_pos);
+}
+void Camera::rotatePitch(float deltaY){
+    float angle = deltaY * 0.005f;
+
+    // camera right axis u = cross(look,up)
+    glm::vec3 rightDir = glm::cross(glm::vec3(m_look), glm::vec3(m_up));
+
+    // rotate look and up around the camera right axis
+    glm::vec3 look3 = rotateVector(glm::vec3(m_look), rightDir, angle);
+    glm::vec3 up3 = rotateVector(glm::vec3(m_up), rightDir, angle);
+
+    setViewMatrix(glm::vec4(look3, 0.0f), glm::vec4(up3, 0.0f), m_pos);
+
+}
+glm::vec3 Camera::rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle){
+    glm::vec3 u = glm::normalize(axis);
+    float cosAngle = std::cos(angle);
+    float sinAngle = std::sin(angle);
+
+    return v * cosAngle + glm::cross(u,v) * sinAngle + u * glm::dot(u,v) * (1.0f - cosAngle);
 }

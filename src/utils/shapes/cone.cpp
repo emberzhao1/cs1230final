@@ -67,24 +67,25 @@ void Cone::makeSlopeTile(glm::vec3 topLeft,
     glm::vec3 normBL = calcNorm(bottomLeft);
     glm::vec3 normBR = calcNorm(bottomRight);
 
+    // Triangle 1
     insertVec3(m_vertexData, topLeft);
     insertVec3(m_vertexData, normTL);
+
+    insertVec3(m_vertexData, bottomRight);
+    insertVec3(m_vertexData, normBR);
 
     insertVec3(m_vertexData, bottomLeft);
     insertVec3(m_vertexData, normBL);
 
+    // Triangle 2
+    insertVec3(m_vertexData, topRight);
+    insertVec3(m_vertexData, normTR);
 
     insertVec3(m_vertexData, bottomRight);
     insertVec3(m_vertexData, normBR);
 
     insertVec3(m_vertexData, topLeft);
     insertVec3(m_vertexData, normTL);
-
-    insertVec3(m_vertexData, bottomRight);
-    insertVec3(m_vertexData, normBR);
-
-    insertVec3(m_vertexData, topRight);
-    insertVec3(m_vertexData, normTR);
 }
 void Cone::makeSlopeSlice(float currentTheta, float nextTheta){
     // Task 9: create a single sloped face using your make
