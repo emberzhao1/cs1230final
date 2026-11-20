@@ -226,17 +226,13 @@ void Realtime::resizeGL(int w, int h) {
     // set aspect ratio
     float aspectRatio = static_cast<float>(w) / static_cast<float>(h);
     m_camera.setAspectRatio(aspectRatio);
-
-    // fov angles
-    float theta_h = m_renderData.cameraData.heightAngle;
-    float theta_w = aspectRatio * theta_h;
-
-    // update projection matrix
-    m_camera.setProjectionMatrix(theta_w, theta_h, settings.nearPlane, settings.farPlane);
+    m_camera.updatePixelDimensions(w, h, settings.nearPlane, settings.farPlane);
 }
 
 void Realtime::sceneChanged() {
-
+    // avoid data accumulation
+    m_renderData.lights.clear();
+    m_renderData.shapes.clear();
     bool success = SceneParser::parse(settings.sceneFilePath, m_renderData);
 
     // qDebug() << "Parse Success:" << success;
@@ -410,7 +406,7 @@ void Realtime::saveViewportImage(std::string filePath) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     // Convert to QImage
-    QImage image(pixels.data(), fixedWidth, fixedHeight, QImage::Format_RGB888);
+    QImage image(pixels.data(), fixedWidth, fixedHeight, fixedWidth * 3, QImage::Format_RGB888);
     QImage flippedImage = image.mirrored(); // Flip the image vertically
 
     // Save to file using Qt

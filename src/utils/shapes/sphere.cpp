@@ -75,7 +75,7 @@ void Sphere::makeSphere() {
 
 void Sphere::setVertexData() {
     m_param1 = std::max(2, m_param1);
-    m_param2 = std::max(2, m_param2);
+    m_param2 = std::max(3, m_param2);
     // Uncomment these lines to make a wedge for Task 6, then comment them out for Task 7:
 
     // float thetaStep = glm::radians(360.f / m_param2);

@@ -76,9 +76,14 @@ Paste your output on top of this comment!
 -->
 
 ### Design Choices
+I followed a lot of the design choices laid out for us in the labs leadign up to this project. 
+I also kept consistent with the design choices from the ray tracing project where applicable. 
+I also added helper functions like updateShapeData() to help reduce redundant code and make it easier to read, understand, and debug. 
+Something I also did was have an updatePixelDimensions function that called the setProjectionMatrix instead of calling setProjectionMatrix directly from the realTime class again so that I could keep my code sonsistant and make it easier to debug.
 
 ### Collaboration/References
-
+I used notebooklm to help me with understanding the shape winding order as well as helping me understand going from a hard coded triangle or sphere to being able to upload different shapes based on different files.
 ### Known Bugs
-
+N/A
 ### Extra Credit
+N/A

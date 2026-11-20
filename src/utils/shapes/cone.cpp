@@ -16,19 +16,22 @@ void Cone::makeCapTile(glm::vec3 topLeft,
     glm::vec3 normal = glm::vec3(0.0f, -1.0f, 0.0f);
     // ordering clockwise instead of counterclock wise because y faces down?
     // triangle 1
-    insertVec3(m_vertexData, topLeft);
-    insertVec3(m_vertexData, normal);
     insertVec3(m_vertexData, bottomRight);
     insertVec3(m_vertexData, normal);
+
+    insertVec3(m_vertexData, topLeft);
+    insertVec3(m_vertexData, normal);
+
     insertVec3(m_vertexData, bottomLeft);
     insertVec3(m_vertexData, normal);
 
-
     // triangle 2
-    insertVec3(m_vertexData, topRight);
-    insertVec3(m_vertexData, normal);
     insertVec3(m_vertexData, bottomRight);
     insertVec3(m_vertexData, normal);
+
+    insertVec3(m_vertexData, topRight);
+    insertVec3(m_vertexData, normal);
+
     insertVec3(m_vertexData, topLeft);
     insertVec3(m_vertexData, normal);
 }
