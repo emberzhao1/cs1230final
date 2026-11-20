@@ -92,6 +92,7 @@ Something I also did was have an updatePixelDimensions function that called the 
 ### Collaboration/References
 I used notebooklm to help me with understanding the shape winding order as well as helping me understand going from a hard coded triangle or sphere to being able to upload different shapes based on different files.
 ### Known Bugs
-N/A
+I had issues saving my image since it was seg faulting and ended up adding a fourth parameter in SaveViewportImage() as well as glPixelStorei(GL_PACK_ALIGNMENT,1); in initalizeGL() before enabling depth testing since it kept crashing when I exited out of an image. 
+I don't know if this was the expected way to do this since I don't think we were intended to modify the function/part of the function but I couldn't think of another way to fix it.
 ### Extra Credit
 N/A
