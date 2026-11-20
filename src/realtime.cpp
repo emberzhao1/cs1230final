@@ -76,18 +76,21 @@ void Realtime::initializeGL() {
 
     // Shader setup
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
-
+    // intialize the vertex and shader data and meshse for the scene's shapes
     updateShapeData();
 
+    // get uniform locations for the transformation matrices and camera position
     m_modelLoc = glGetUniformLocation(m_shader, "modelMatrix");
     m_viewLoc = glGetUniformLocation(m_shader, "viewMatrix");
     m_projLoc = glGetUniformLocation(m_shader, "projMatrix");
     m_camLoc = glGetUniformLocation(m_shader, "worldCameraPosition");
 
+    // get uniform locations for the global phong lighting coefficients
     m_kaLoc = glGetUniformLocation(m_shader, "ka");
     m_ksLoc = glGetUniformLocation(m_shader, "ks");
     m_kdLoc = glGetUniformLocation(m_shader, "kd");
 
+    // get uniform locations for matrial properties
     m_shininessLoc = glGetUniformLocation(m_shader, "shininess");
     m_cAmbientLoc = glGetUniformLocation(m_shader, "cAmbient");
     m_cDiffuseLoc = glGetUniformLocation(m_shader, "cDiffuse");
@@ -105,6 +108,7 @@ void Realtime::initializeGL() {
 /*    m_lightColorLoc = glGetUniformLocation(m_shader, "lightColor");
     m_lightPosLoc = glGetUniformLocation(m_shader, "lightPosition");*/
 
+    // initialized is true
     m_isInitialized = true;
 }
 /**
@@ -147,34 +151,31 @@ void Realtime::paintGL() {
     // 2. bind the shader
     glUseProgram(m_shader);
 
-    // glUniform4f(m_lightColorLoc, 1.0f, 1.0f, 1.0f, 1.0f); // passing 1hite color
-    // glUniform4f(m_lightPosLoc, 0.0f, 5.0f, 0.0f, 1.0f);
     // bind the VAO
     // passing in m_view into the shader program
     glm::mat4 viewMatrix = m_camera.getViewMatrix();
     glUniformMatrix4fv(m_viewLoc, 1, GL_FALSE, &viewMatrix[0][0]);
 
-    glm::mat4 projMatrix = m_camera.getProjectionMatrix();
     // passing in m_proj into the shader program
+    glm::mat4 projMatrix = m_camera.getProjectionMatrix();
     glUniformMatrix4fv(m_projLoc, 1, GL_FALSE, &projMatrix[0][0]);
-
 
     // passing in world-space camera position into the sahder
     glm::vec4 position = m_camera.getViewMatrixInverse() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
     glUniform4f(m_camLoc, position.x, position.y, position.z, position.w);
 
+    // passing global ambient, specular and diffuse lighting coefficients to the fragment shader
     glUniform1f(m_kaLoc, m_renderData.globalData.ka);
     glUniform1f(m_ksLoc, m_renderData.globalData.ks);
     glUniform1f(m_kdLoc, m_renderData.globalData.kd);
 
+    // num of light sources
     int numLights = static_cast<int>(m_renderData.lights.size());
     glUniform1i(glGetUniformLocation(m_shader, "numLights"), numLights);
-    // qDebug() << "total shapes parsed: " << m_renderData.shapes.size();
+
+    // pass the properties of each light source to the shader
     for (int i = 0; i < numLights; i++){
         const SceneLightData& light = m_renderData.lights[i];
-        // qDebug() << "Light type:" << static_cast<int>(light.type);
-        // qDebug() << "Light direction:"
-        //          << light.dir.x << light.dir.y << light.dir.z;
         std::string base = "lights[" + std::to_string(i) + "].";
         glUniform1i(glGetUniformLocation(m_shader, (base + "type").c_str()), static_cast<int>(light.type));
         glUniform4fv(glGetUniformLocation(m_shader, (base + "color").c_str()), 1, glm::value_ptr(light.color));
@@ -184,14 +185,14 @@ void Realtime::paintGL() {
         glUniform1f(glGetUniformLocation(m_shader, (base + "angle").c_str()), light.angle);
         glUniform1f(glGetUniformLocation(m_shader, (base + "penumbra").c_str()), light.penumbra);
     }
+    // iterate through all shapes in the scene and render each one
     for (const RenderShapeData& shape : m_renderData.shapes) {
         glUniformMatrix4fv(m_modelLoc, 1, GL_FALSE, &shape.ctm[0][0]);
         glUniform4fv(m_cAmbientLoc, 1, glm::value_ptr(shape.primitive.material.cAmbient));
         glUniform4fv(m_cDiffuseLoc, 1, glm::value_ptr(shape.primitive.material.cDiffuse));
         glUniform4fv(m_cSpecularLoc, 1, glm::value_ptr(shape.primitive.material.cSpecular));
         glUniform1f(m_shininessLoc, shape.primitive.material.shininess);
-        // glUniform1f(m_ksLoc, m_ks);
-        // glUniform1f(m_shininessLoc, m_shininess);
+        // bind VAO and draw shape
         switch(shape.primitive.type){
         case PrimitiveType::PRIMITIVE_CUBE:
             glBindVertexArray(m_cube_vao);
@@ -245,9 +246,6 @@ void Realtime::sceneChanged() {
         m_camera.setViewMatrix(m_renderData.cameraData.look, m_renderData.cameraData.up, m_renderData.cameraData.pos);
         m_camera.setHeightAngle(m_renderData.cameraData.heightAngle);
         m_camera.updatePixelDimensions(size().width(), size().height(), settings.nearPlane, settings.farPlane);
-        // float theta_h = m_renderData.cameraData.heightAngle;
-        // float theta_w = m_camera.getAspectRatio() * theta_h;
-        // m_camera.setProjectionMatrix(theta_w, theta_h,settings.nearPlane, settings.farPlane);
         update(); // asks for a PaintGL() call to occur
     }
 }
@@ -271,7 +269,7 @@ void Realtime::updateShapeData(){
     Cube cube;
     cube.updateParams(settings.shapeParameter1);
     std::vector<float> cubeData = cube.generateShape();
-    m_cubeVertexCount = cubeData.size() / 6;
+    m_cubeVertexCount = cubeData.size() / 6; // always / 6 because each vertex is stored with 6 floats (x,y,z) position and normal
     setupShapeMesh(m_cube_vao, m_cube_vbo, cubeData);
 
     // cone
@@ -327,8 +325,8 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
         m_prev_mouse_pos = glm::vec2(posX, posY);
 
         // Use deltaX and deltaY here to rotate
-        m_camera.rotateYaw(deltaX);
-        m_camera.rotatePitch(deltaY);
+        m_camera.rotateYaw(deltaX); // left/right
+        m_camera.rotatePitch(deltaY); // up/down
         update(); // asks for a PaintGL() call to occur
     }
 }
@@ -337,6 +335,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
     m_elapsedTimer.restart();
+    // camera movement occurs at 5 world-space units per second
     float distance = 5.0f * deltaTime;
     // Use deltaTime and m_keyMap here to move around
     if (m_keyMap[Qt::Key_W]){

@@ -90,9 +90,11 @@ float Camera::getHeightAngle() const {
 }
 
 void Camera::updatePixelDimensions(int width, int height, float nearPlane, float farPlane) {
-    if (height <= 0){
+    // divison by zero check
+    if (height <= 0 || width <= 0){
         return;
     }
+
     m_aspectRatio = static_cast<float>(width) / static_cast<float>(height);
     // field of view y
     float fovY = std::tan(m_heightAngle / 2.0f);
@@ -101,9 +103,10 @@ void Camera::updatePixelDimensions(int width, int height, float nearPlane, float
 
     // dy = V/H
     m_dy = 2.0f * fovY / static_cast<float>(height);
-
+    // ensure fov is in radians
     float theta_h = (m_heightAngle > 3.15f) ? glm::radians(m_heightAngle) : m_heightAngle;
     float theta_w = 2.0f * std::atan(m_aspectRatio * std::tan(theta_h/2.0f));
+    // update camera projection matrix
     setProjectionMatrix(theta_w, theta_h, nearPlane, farPlane);
 }
 
@@ -165,7 +168,11 @@ glm::mat4 Camera::getProjectionMatrix(){
 void Camera::setHeightAngle(float angle){
     m_heightAngle = angle;
 }
-
+/**
+ * @brief Camera::translateCamera
+ * @param key
+ * @param distance
+ */
 void Camera::translateCamera(std::string key, float distance){
     glm::vec3 lookDir = glm::normalize(glm::vec3(m_look));
     glm::vec3 upDir = glm::normalize(glm::vec3(m_up));
@@ -189,8 +196,12 @@ void Camera::translateCamera(std::string key, float distance){
 
     setViewMatrix(m_look, m_up, m_pos);
 }
+/**
+ * @brief Camera::rotateYaw
+ * @param deltaX
+ */
 void Camera::rotateYaw(float deltaX){
-    // sensitivity scale factor (TODO: rn is 0.005 radians per pixel)
+    // sensitivity scale factor
     float angle = deltaX * 0.005f;
     glm::vec3 worldY = glm::vec3(0.0f, 1.0f, 0.0f);
 
@@ -200,6 +211,10 @@ void Camera::rotateYaw(float deltaX){
 
     setViewMatrix(glm::vec4(look3, 0.0f), glm::vec4(up3, 0.0f), m_pos);
 }
+/**
+ * @brief Camera::rotatePitch
+ * @param deltaY
+ */
 void Camera::rotatePitch(float deltaY){
     float angle = deltaY * 0.005f;
 
@@ -213,10 +228,17 @@ void Camera::rotatePitch(float deltaY){
     setViewMatrix(glm::vec4(look3, 0.0f), glm::vec4(up3, 0.0f), m_pos);
 
 }
+/**
+ * @brief Camera::rotateVector
+ * @param v
+ * @param axis
+ * @param angle
+ * @return
+ */
 glm::vec3 Camera::rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle){
     glm::vec3 u = glm::normalize(axis);
     float cosAngle = std::cos(angle);
     float sinAngle = std::sin(angle);
-
+    // rodrigues formula to rotate vector v around axis u
     return v * cosAngle + glm::cross(u,v) * sinAngle + u * glm::dot(u,v) * (1.0f - cosAngle);
 }
