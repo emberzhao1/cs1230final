@@ -1,0 +1,29 @@
+#pragma once
+#include <GL/glew.h>
+#include <glm/glm.hpp>
+#include <vector>
+
+class ParticleSystem
+{
+public:
+    struct Droplet {
+        glm::vec3 position{0.0f};
+        glm::vec3 velocity{0.0f};
+        glm::vec3 acceleration{0.0f};
+
+        float lifetime{0.0f};
+        float maxLifetime{0.0f};
+
+        float size = 0.0f;
+
+        bool active = false;
+    };
+    // creating and initializing new droplets
+    void spawnParticle();
+    // updating every droplets physical properties
+    void updateParticles(float deltaTime); // update how much time has passed since the previous frame
+    // drawing all active droplets using OpenGL
+    void renderParticles(GLuint particleShader, GLuint sphereVAO, const glm::mat4& viewMatrix, const glm::mat4& projMatrix, int sphereVertexCount);
+private:
+    std::vector<Droplet> m_droplets;
+};
