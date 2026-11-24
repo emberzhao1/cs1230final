@@ -49,6 +49,10 @@ add_executable(${PROJECT_NAME}
     src/debug.h
     src/shaderloader.h
     src/camera/camera.h src/camera/camera.cpp
+    src/particlesystem.h src/particlesystem.cpp
+    resources/shaders/particle.frag
+    resources/shaders/particle.vert
+
 
 )
 
