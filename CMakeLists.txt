@@ -50,9 +50,6 @@ add_executable(${PROJECT_NAME}
     src/shaderloader.h
     src/camera/camera.h src/camera/camera.cpp
     src/particlesystem.h src/particlesystem.cpp
-    resources/shaders/particle.frag
-    resources/shaders/particle.vert
-
 
 )
 
@@ -84,6 +81,8 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
     FILES
         resources/shaders/default.frag
         resources/shaders/default.vert
+        resources/shaders/particle.frag
+        resources/shaders/particle.vert
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

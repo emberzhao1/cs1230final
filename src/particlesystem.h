@@ -26,4 +26,9 @@ public:
     void renderParticles(GLuint particleShader, GLuint sphereVAO, const glm::mat4& viewMatrix, const glm::mat4& projMatrix, int sphereVertexCount);
 private:
     std::vector<Droplet> m_droplets;
+    glm::mat4 translate(glm::vec3 t);
+    glm::mat4 scale(glm::vec3 s);
+    glm::mat4 rotateX(float angleRad);
+    glm::mat4 rotateY(float angleRad);
+    glm::mat4 rotateZ(float angleRad);
 };

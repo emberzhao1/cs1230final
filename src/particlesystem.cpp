@@ -7,16 +7,16 @@ void ParticleSystem::spawnParticle(){
 
     droplet.position = glm::vec3(0.0f, 4.0f, 0.0f); // guess
     // 2. initial velocity
-    float rz = ((float)rand() / RAND_MAX - 0.5f) * 0.2f;
-    float rx = ((float)rand() / RAND_MAX - 0.5f) * 0.2f;
-    droplet.velocity = glm::vec3(rx, -1.0f, rz);
+    float rz = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
+    float rx = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
+    droplet.velocity = glm::vec3(0.0f, -0.5f, 0.0f);
     // 3. initialize acceleration
     droplet.acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
 
     // initialize size, lifetime, and active
     droplet.size = 0.1f;
-    droplet.lifetime = 2.0f; // 2 second lifetime
-    droplet.maxLifetime = 2.0f; // during initialization, maxLifetime = lifetime
+    droplet.lifetime = 4.0f; // 2 second lifetime
+    droplet.maxLifetime = 4.0f; // during initialization, maxLifetime = lifetime
 
     droplet.active = true;
 
@@ -31,23 +31,76 @@ void ParticleSystem::updateParticles(float deltaTime){
             continue;
         }
         // update velocity with acceleration
-        droplet.velocity += droplet.acceleration * deltaTime;
+        droplet.velocity += droplet.acceleration * deltaTime * 0.05f;
         // update position
         droplet.position += droplet.velocity * deltaTime;
         // update lifetime
         droplet.lifetime -= deltaTime;
         // expired droplets
-        if (droplet.lifetime <= 0.0f){
+        if (droplet.lifetime <= 0.0f || droplet.position.y <= -0.5f){
             droplet.active = false;
         }
     }
 
+}
+glm::mat4 ParticleSystem::translate(glm::vec3 t){
+    glm::mat4 T(1.0f);
+    T[0] = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    T[1] = glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+    T[2] = glm::vec4(0.0f, 0.0f, 1.0f, 0.0f);
+    T[3] = glm::vec4(t.x, t.y, t.z, 1.0f);
+
+    return T;
+}
+glm::mat4 ParticleSystem::scale(glm::vec3 s){
+    glm::mat4 S(1.0f);
+    S[0] = glm::vec4(s.x, 0.0f, 0.0f, 0.0f);
+    S[1] = glm::vec4(0.0f, s.y, 0.0f, 0.0f);
+    S[2] = glm::vec4(0.0f, 0.0f, s.z, 0.0f);
+    S[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+    return S;
+}
+glm::mat4 ParticleSystem::rotateX(float angleRad){
+    float c = std::cos(angleRad);
+    float s = std::sin(angleRad);
+    glm::mat4 R(1.0f);
+    R[0] = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    R[1] = glm::vec4(0.0f, c, s, 0.0f);
+    R[2] = glm::vec4(0.0f, -s, c, 0.0f);
+    R[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+    return R;
+}
+glm::mat4 ParticleSystem::rotateY(float angleRad){
+    float c = std::cos(angleRad);
+    float s = std::sin(angleRad);
+    glm::mat4 R(1.0f);
+
+    R[0] = glm::vec4(c, 0.0f, -s, 0.0f);
+    R[1] = glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+    R[2] = glm::vec4(s, 0.0f, c, 0.0f);
+    R[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+    return R;
+}
+glm::mat4 ParticleSystem::rotateZ(float angleRad){
+    float c = std::cos(angleRad);
+    float s = std::sin(angleRad);
+    glm::mat4 R(1.0f);
+
+    R[0] = glm::vec4(c, s, 0.0f, 0.0f);
+    R[1] = glm::vec4(-s, c, 0.0f, 0.0f);
+    R[2] = glm::vec4(0.0f, 0.0f, 1.0f, 0.0f);
+
+    return R;
 }
 
 void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, const glm::mat4& viewMatrix, const glm::mat4& projMatrix, int sphereVertexCount){
     // enable alpha blending for translucent water
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
 
     // activate particle shader
     glUseProgram(particleShader);
@@ -58,23 +111,30 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     GLint projLoc = glGetUniformLocation(particleShader, "proj");
     GLint colorLoc = glGetUniformLocation(particleShader, "waterColor");
     GLint lightDirLoc = glGetUniformLocation(particleShader, "lightDir");
+    GLint camLoc = glGetUniformLocation(particleShader, "worldCameraPos");
+
+    glm::vec3 cameraPos = glm::vec3(glm::inverse(viewMatrix)[2]);
 
     // upload frame-level uniforms
     glUniformMatrix4fv(viewLoc, 1, GL_FALSE, &viewMatrix[0][0]);
     glUniformMatrix4fv(projLoc, 1, GL_FALSE, &projMatrix[0][0]);
     glUniform4f(colorLoc, 0.2f, 0.6f, 1.0f, 0.6f); // blue with 60% opacity
     glUniform3f(lightDirLoc, 0.5f, 1.0f, 0.5f);
+    glUniform3f(camLoc, cameraPos.x, cameraPos.y, cameraPos.z);
 
     // bind sphere VAO
     glBindVertexArray(sphereVAO);
+
+    // for constant sizes
+    glm::mat4 S = scale(glm::vec3(0.01f, 0.1f, 0.01f));
 
     for (Droplet& droplet: m_droplets){
         if (!droplet.active){
             continue;
         }
-
+        glm::mat4 T = translate(droplet.position);
         // create a model matrix M = T * S
-        glm::mat4 model = glm::translate(glm::mat4(1.0f), droplet.position) * glm::scale(glm::mat4(1.0f), glm::vec3(droplet.size));
+        glm::mat4 model = T * S;
         // send model matrix to shader
         glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
         // draw droplet

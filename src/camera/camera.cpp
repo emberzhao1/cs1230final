@@ -37,7 +37,7 @@ void Camera::setViewMatrix(glm::vec4 look, glm::vec4 up, glm::vec4 pos){
     // w = -look
     m_w = glm::normalize(-look);
 
-    // v = perpendicular to look in pllane defined by look & up
+    // v = perpendicular to look in plane defined by look & up
     glm::vec4 v = up - glm::dot(up, m_w)*m_w;
     m_v = glm::normalize(v);
 

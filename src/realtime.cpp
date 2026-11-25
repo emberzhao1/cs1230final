@@ -41,6 +41,7 @@ void Realtime::finish() {
     glDeleteBuffers(1, &m_vbo);
     glDeleteVertexArrays(1, &m_vao);
     glDeleteProgram(m_shader);
+    glDeleteProgram(m_particleShader);
 
     this->doneCurrent();
 }
@@ -76,6 +77,8 @@ void Realtime::initializeGL() {
 
     // Shader setup
     m_shader = ShaderLoader::createShaderProgram(":/resources/shaders/default.vert", ":/resources/shaders/default.frag");
+    // particle shader setup
+    m_particleShader = ShaderLoader::createShaderProgram(":/resources/shaders/particle.vert", ":/resources/shaders/particle.frag");
     // intialize the vertex and shader data and meshse for the scene's shapes
     updateShapeData();
 
@@ -216,6 +219,8 @@ void Realtime::paintGL() {
     glBindVertexArray(0);
     // unbind the shader
     glUseProgram(0);
+
+    m_particleSystem.renderParticles(m_particleShader, m_sphere_vao, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount);
 }
 
 void Realtime::resizeGL(int w, int h) {
@@ -334,6 +339,13 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
 void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
+    static float dripTimer = 0.0f;
+    dripTimer += deltaTime;
+    if (dripTimer >= 2.5f){
+        m_particleSystem.spawnParticle();
+        dripTimer = 0.0f;
+    }
+    m_particleSystem.updateParticles(deltaTime);
     m_elapsedTimer.restart();
     // camera movement occurs at 5 world-space units per second
     float distance = 5.0f * deltaTime;

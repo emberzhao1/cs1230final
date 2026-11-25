@@ -15,6 +15,7 @@
 
 #include "utils/sceneparser.h"
 #include "camera/camera.h"
+#include "particlesystem.h"
 
 class Realtime : public QOpenGLWidget
 {
@@ -56,6 +57,8 @@ private:
     double m_devicePixelRatio;
 
     GLuint m_shader; // Stores id of shader program
+    GLuint m_particleShader;
+    ParticleSystem m_particleSystem;
     GLuint m_vbo;    // Stores id of VBO
     GLuint m_vao;    // Stores id of VAO
 
