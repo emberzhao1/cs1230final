@@ -11,6 +11,12 @@
 
 class Camera {
 public:
+    struct Keyframe {
+        glm::vec3 position;
+        glm::vec3 lookAt;
+        float time;
+    };
+
     Camera() = default;
 
     Camera(float width, float height, const SceneCameraData& cameraData);
@@ -58,6 +64,11 @@ public:
     void translateCamera(std::string key, float distance);
     void rotateYaw(float deltaX);
     void rotatePitch(float deltaY);
+
+    //void setCameraPath();
+    std::vector<Keyframe> getKeyframes();
+    void setCameraView(const glm::vec3& newPos, const glm::vec3& newLook);
+    void setKeyframes();
 private:
     glm::vec3 rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle);
     glm::mat4 m_viewMatrix;
@@ -73,4 +84,7 @@ private:
     float m_aspectRatio;
     float m_dx;
     float m_dy;
+
+    // for camera paths
+    std::vector<Keyframe> m_keyframes;
 };

@@ -7,6 +7,12 @@ Camera::Camera(float width, float height, const SceneCameraData& cameraData):
     m_aspectRatio(width / height), m_look(cameraData.look), m_up(cameraData.up), m_pos(cameraData.pos) {
     setViewMatrix(cameraData.look, cameraData.up, cameraData.pos);
 }
+
+void Camera::setKeyframes(){
+    m_keyframes = {{glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), 0.0f },
+                    {glm::vec3(2.0f, 0.0f, -5.0f),glm::vec3(0.0f, 0.0f, -5.0f), 5.0f},
+                   { glm::vec3(2.0f, 4.0f, -10.f), glm::vec3(0.0f, 0.0f, -10.0f), 10.0f}};
+}
 /**
  * @brief Camera::getViewMatrix
  * @return m_viewMatrix
@@ -21,7 +27,9 @@ glm::mat4 Camera::getViewMatrix() const {
 glm::mat4 Camera::getViewMatrixInverse() const {
     return m_viewMatrixInverse;
 }
-
+std::vector<Camera::Keyframe> Camera::getKeyframes(){
+    return m_keyframes;
+}
 /**
  * @brief Camera::setViewMatrix calculates (u,v,w), the view matrix, and the inverse view matrix
  * @param cameraData
@@ -194,6 +202,12 @@ void Camera::translateCamera(std::string key, float distance){
         m_pos -= glm::vec4(worldUp * distance, 0.0f);
     }
 
+    setViewMatrix(m_look, m_up, m_pos);
+}
+
+void Camera::setCameraView(const glm::vec3& newPos, const glm::vec3& newLook){
+    m_pos = glm::vec4(newPos, 1.0f);
+    m_look = glm::vec4(glm::normalize(newLook), 0.0f);
     setViewMatrix(m_look, m_up, m_pos);
 }
 /**

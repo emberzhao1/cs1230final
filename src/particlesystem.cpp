@@ -9,7 +9,7 @@ void ParticleSystem::spawnParticle(){
     // 2. initial velocity
     float rz = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
     float rx = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
-    droplet.velocity = glm::vec3(0.0f, -0.5f, 0.0f);
+    droplet.velocity = glm::vec3(0.0f, -1.5f, 0.0f);
     // 3. initialize acceleration
     droplet.acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
 
@@ -118,7 +118,7 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     // upload frame-level uniforms
     glUniformMatrix4fv(viewLoc, 1, GL_FALSE, &viewMatrix[0][0]);
     glUniformMatrix4fv(projLoc, 1, GL_FALSE, &projMatrix[0][0]);
-    glUniform4f(colorLoc, 0.2f, 0.6f, 1.0f, 0.6f); // blue with 60% opacity
+    glUniform4f(colorLoc, 0.2f, 0.6f, 1.0f, 0.15f); // blue with 15% opacity
     glUniform3f(lightDirLoc, 0.5f, 1.0f, 0.5f);
     glUniform3f(camLoc, cameraPos.x, cameraPos.y, cameraPos.z);
 

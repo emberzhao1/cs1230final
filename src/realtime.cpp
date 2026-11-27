@@ -52,6 +52,8 @@ void Realtime::initializeGL() {
     m_timer = startTimer(1000/60);
     m_elapsedTimer.start();
 
+    m_camera.setKeyframes();
+
     // Initializing GL.
     // GLEW (GL Extension Wrangler) provides access to OpenGL functions.
     glewExperimental = GL_TRUE;
@@ -339,16 +341,32 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
 void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
+    m_totalTime += deltaTime;
     static float dripTimer = 0.0f;
     dripTimer += deltaTime;
-    if (dripTimer >= 2.5f){
-        m_particleSystem.spawnParticle();
+    if (dripTimer >= 2.5f){ // spawn every 2.5 seconds;
+        int numParticles = 1 + (rand() % 3); // spawn up to 3 droplets
+        for (int i = 0; i < numParticles; i++){
+            m_particleSystem.spawnParticle();
+        }
         dripTimer = 0.0f;
     }
     m_particleSystem.updateParticles(deltaTime);
     m_elapsedTimer.restart();
+
     // camera movement occurs at 5 world-space units per second
     float distance = 5.0f * deltaTime;
+    const auto& keyframes = m_camera.getKeyframes();
+
+    if (keyframes.size() >= 2) {
+        int segment = static_cast<int>(m_totalTime) % (keyframes.size() - 1);
+        float t = m_totalTime - std::floor(m_totalTime);
+        glm::vec3 currentPos = (1.0f - t) * keyframes[segment].position +  t * keyframes[segment + 1].position;
+        glm::vec3 currentLook = glm::normalize((1.0f - t) * keyframes[segment].lookAt + t * keyframes[segment + 1].lookAt);
+        m_camera.setCameraView(currentPos, currentLook);
+    }
+
+    // camera path
     // Use deltaTime and m_keyMap here to move around
     if (m_keyMap[Qt::Key_W]){
         m_camera.translateCamera("W", distance);

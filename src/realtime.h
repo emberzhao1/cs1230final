@@ -109,6 +109,7 @@ private:
     GLuint m_cDiffuseLoc;
     GLuint m_shininessLoc;
 
+    float m_totalTime = 0.0f;
     // GLint m_lightColorLoc;
     // GLint m_lightPosLoc;
 
