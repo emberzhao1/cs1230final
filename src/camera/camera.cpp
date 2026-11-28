@@ -9,9 +9,26 @@ Camera::Camera(float width, float height, const SceneCameraData& cameraData):
 }
 
 void Camera::setKeyframes(){
-    m_keyframes = {{glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), 0.0f },
-                    {glm::vec3(2.0f, 0.0f, -5.0f),glm::vec3(0.0f, 0.0f, -5.0f), 5.0f},
-                   { glm::vec3(2.0f, 4.0f, -10.f), glm::vec3(0.0f, 0.0f, -10.0f), 10.0f}};
+    glm::vec3 lookAt(0.0f, 0.0f, -6.5f);
+    glm::vec3 lookAt2(6.5f, 0.0f, -6.5f);
+    glm::vec3 lookAt3(0.0f, 6.5f, -6.5f);
+
+    m_keyframes = {
+        // front
+        {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 0.0f},
+
+        // right
+        {glm::vec3( 0.0f, 4.0f,  5.5f),  lookAt, 4.0f},
+
+        // back
+        {glm::vec3(-15.0f, 4.0f,  -6.5f), lookAt, 8.0f},
+
+        // left
+        {glm::vec3( 0.0f, 4.0f,  -18.5f), lookAt, 12.0f},
+
+        // return to front
+        {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 16.0f}
+    };
 }
 /**
  * @brief Camera::getViewMatrix

@@ -241,6 +241,8 @@ void Realtime::sceneChanged() {
     // avoid data accumulation
     m_renderData.lights.clear();
     m_renderData.shapes.clear();
+    m_totalTime = 0.0f;
+
     bool success = SceneParser::parse(settings.sceneFilePath, m_renderData);
 
     // qDebug() << "Parse Success:" << success;
@@ -345,7 +347,7 @@ void Realtime::timerEvent(QTimerEvent *event) {
     static float dripTimer = 0.0f;
     dripTimer += deltaTime;
     if (dripTimer >= 2.5f){ // spawn every 2.5 seconds;
-        int numParticles = 1 + (rand() % 3); // spawn up to 3 droplets
+        int numParticles = 1 + (rand() % 2); // spawn up to 3 droplets
         for (int i = 0; i < numParticles; i++){
             m_particleSystem.spawnParticle();
         }
@@ -359,11 +361,32 @@ void Realtime::timerEvent(QTimerEvent *event) {
     const auto& keyframes = m_camera.getKeyframes();
 
     if (keyframes.size() >= 2) {
-        int segment = static_cast<int>(m_totalTime) % (keyframes.size() - 1);
-        float t = m_totalTime - std::floor(m_totalTime);
+        float startTime = keyframes.front().time;
+        float endTime = keyframes.back().time;
+        float duration = endTime - startTime;
+        // track time in path
+        float animTime = startTime + std::fmod(m_totalTime, duration);
+        //float animTime = std::clamp(m_totalTime, startTime, endTime);
+
+        // find which keyframe segment animTime falls into
+        int segment = 0;
+        for (int i = 0; i < keyframes.size() - 1; i++){
+            if (animTime >= keyframes[i].time && animTime <= keyframes[i + 1].time){
+                segment = static_cast<int>(i);
+                break;
+            }
+        }
+        // normalize t within the segment's duration
+        float segStart = keyframes[segment].time;
+        float segEnd = keyframes[segment + 1].time;
+        float t = (animTime - segStart) / (segEnd - segStart);
+        // interpolate position and look
         glm::vec3 currentPos = (1.0f - t) * keyframes[segment].position +  t * keyframes[segment + 1].position;
-        glm::vec3 currentLook = glm::normalize((1.0f - t) * keyframes[segment].lookAt + t * keyframes[segment + 1].lookAt);
-        m_camera.setCameraView(currentPos, currentLook);
+        glm::vec3 currentLook = (1.0f - t) * keyframes[segment].lookAt + t * keyframes[segment + 1].lookAt;
+
+        // look direction vector
+        glm::vec3 lookDir = currentLook - currentPos;
+        m_camera.setCameraView(currentPos, lookDir);
     }
 
     // camera path
