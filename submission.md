@@ -9,19 +9,47 @@ Insert your test cases here. Be sure to include images/videos as needed!
 
 1. 1 droplet per 2.5 seconds
 
+
+https://github.com/user-attachments/assets/0c897b01-ba9d-41bf-a12f-acb5e047d628
+
+
 2. few droplet per 2.5 seconds - with randomized number of drops & randomized drop directions
 
+
+https://github.com/user-attachments/assets/379ad6fc-9389-4643-a98c-9faa51d077f7
+
+
 4. rapid droplet spawning - with randomized number of drops & randomized drop directions
+
+
+https://github.com/user-attachments/assets/2f691ecf-8962-47b3-b3a3-ec5fd22a8fbc
+
 
 #### Camera Path Feature Test Cases
 
 1. empty keyframes
 
+
+https://github.com/user-attachments/assets/98dea051-98be-4213-8332-36efd8d8c98e
+
+
 2. looping keyframes
+
+
+https://github.com/user-attachments/assets/0562b11b-fee5-425b-bae3-66375143e36c
+
 
 3. single loop keyframe
 
+
+https://github.com/user-attachments/assets/88a67d0c-1201-4f91-b41a-a08ec2ba597e
+
+
 4. moving look positions
+
+
+https://github.com/user-attachments/assets/e6aad2e0-5be9-46ef-ade9-8d4818856a13
+
 
 ### Design Choices
 
