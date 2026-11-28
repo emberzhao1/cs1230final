@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/0c897b01-ba9d-41bf-a12f-acb5e047d628
 https://github.com/user-attachments/assets/379ad6fc-9389-4643-a98c-9faa51d077f7
 
 
-4. rapid droplet spawning - with randomized number of drops & randomized drop directions
+4. rapid droplet spawning - with randomized number of drops
 
 
 https://github.com/user-attachments/assets/2f691ecf-8962-47b3-b3a3-ec5fd22a8fbc
