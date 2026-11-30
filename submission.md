@@ -27,9 +27,7 @@ https://github.com/user-attachments/assets/2f691ecf-8962-47b3-b3a3-ec5fd22a8fbc
 
 5. slow droplet speed
 
-
-https://github.com/user-attachments/assets/a6f4e46b-50fd-46a5-b105-02984ebe4f73
-
+https://github.com/user-attachments/assets/963af5b3-0f36-4925-bdd6-2852ae8cae14
 
 6. slow droplet speed with higher opacity droplet (less transparent)
    
