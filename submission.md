@@ -6,6 +6,7 @@ The project handout can be found [here](https://cs1230.graphics/projects/final/g
 
 Insert your test cases here. Be sure to include images/videos as needed!
 #### Particle Systems Features Test Cases - Water droplets
+My test cases show that I'm able to generate water droplets at any speed of my choice, any amount of my choice and any direction to match whatever scene I'd like. For the purposes of project 7, I will likely only be using test case 1 since I am simulating slow water drops from the ceiling of the tunnel. 
 
 1. 1 droplet per 2.5 seconds
 
@@ -26,6 +27,7 @@ https://github.com/user-attachments/assets/2f691ecf-8962-47b3-b3a3-ec5fd22a8fbc
 
 
 #### Camera Path Feature Test Cases
+I am showing that my pre-defined camera path is able to handle having no keyframes (where it doesn't move along any path), a continuous loop of the given keyframes, a single loop of the keyframes where it stops after one iteration, and changing the look positions during the keyframes. This implementation allows me to easily adjust my keyframes to the specific scenes at hand.
 
 1. empty keyframes
 
