@@ -8,28 +8,40 @@ Camera::Camera(float width, float height, const SceneCameraData& cameraData):
     setViewMatrix(cameraData.look, cameraData.up, cameraData.pos);
 }
 
-void Camera::setKeyframes(){
-    glm::vec3 lookAt(0.0f, 0.0f, -6.5f);
-    glm::vec3 lookAt2(6.5f, 0.0f, -6.5f);
-    glm::vec3 lookAt3(0.0f, 6.5f, -6.5f);
+void Camera::setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes) {
+    m_keyframes.clear();
 
-    m_keyframes = {
-        // front
-        {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 0.0f},
-
-        // right
-        {glm::vec3( 0.0f, 4.0f,  5.5f),  lookAt, 4.0f},
-
-        // back
-        {glm::vec3(-15.0f, 4.0f,  -6.5f), lookAt, 8.0f},
-
-        // left
-        {glm::vec3( 0.0f, 4.0f,  -18.5f), lookAt, 12.0f},
-
-        // return to front
-        {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 16.0f}
-    };
+    for (const SceneCameraKeyframe& keyframe : keyframes) {
+        m_keyframes.push_back({
+            keyframe.position,
+            keyframe.lookAt,
+            keyframe.time
+        });
+    }
 }
+
+// void Camera::setKeyframes(){
+//     glm::vec3 lookAt(0.0f, 0.0f, -6.5f);
+//     glm::vec3 lookAt2(6.5f, 0.0f, -6.5f);
+//     glm::vec3 lookAt3(0.0f, 6.5f, -6.5f);
+
+//     m_keyframes = {
+//         // front
+//         {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 0.0f},
+
+//         // right
+//         {glm::vec3( 0.0f, 4.0f,  5.5f),  lookAt, 4.0f},
+
+//         // back
+//         {glm::vec3(-15.0f, 4.0f,  -6.5f), lookAt, 8.0f},
+
+//         // left
+//         {glm::vec3( 0.0f, 4.0f,  -18.5f), lookAt, 12.0f},
+
+//         // return to front
+//         {glm::vec3( 15.0f, 4.0f,  -6.5f), lookAt, 16.0f}
+//     };
+// }
 /**
  * @brief Camera::getViewMatrix
  * @return m_viewMatrix

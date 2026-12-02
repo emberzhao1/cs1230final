@@ -52,7 +52,7 @@ void Realtime::initializeGL() {
     m_timer = startTimer(1000/60);
     m_elapsedTimer.start();
 
-    m_camera.setKeyframes();
+    //m_camera.setKeyframes();
 
     // Initializing GL.
     // GLEW (GL Extension Wrangler) provides access to OpenGL functions.
@@ -100,6 +100,11 @@ void Realtime::initializeGL() {
     m_cAmbientLoc = glGetUniformLocation(m_shader, "cAmbient");
     m_cDiffuseLoc = glGetUniformLocation(m_shader, "cDiffuse");
     m_cSpecularLoc = glGetUniformLocation(m_shader, "cSpecular");
+
+    // Initialize particle settings
+    m_particleSystem.setInitialVelocity(settings.particleInitialVelocity);
+    m_particleSystem.setAcceleration(settings.particleAcceleration);
+    m_particleSystem.setOpacity(settings.particleOpacity / 100.0f);
 
     // qDebug() << "ka location: " << m_kaLoc;
     // qDebug() << "kd location: " << m_kdLoc;
@@ -255,6 +260,7 @@ void Realtime::sceneChanged() {
         m_camera.setViewMatrix(m_renderData.cameraData.look, m_renderData.cameraData.up, m_renderData.cameraData.pos);
         m_camera.setHeightAngle(m_renderData.cameraData.heightAngle);
         m_camera.updatePixelDimensions(size().width(), size().height(), settings.nearPlane, settings.farPlane);
+        m_camera.setKeyframes(m_renderData.cameraKeyframes);
         update(); // asks for a PaintGL() call to occur
     }
 }
@@ -269,6 +275,17 @@ void Realtime::settingsChanged() {
     float theta_h = m_renderData.cameraData.heightAngle;
     float theta_w = m_camera.getAspectRatio() * theta_h;
     m_camera.setProjectionMatrix(theta_w, theta_h, settings.nearPlane, settings.farPlane);
+    m_particleSystem.setInitialVelocity(
+        settings.particleInitialVelocity
+        );
+
+    m_particleSystem.setAcceleration(
+        settings.particleAcceleration
+        );
+
+    m_particleSystem.setOpacity(
+        settings.particleOpacity / 100.0f
+        );
     updateShapeData();
     update(); // asks for a PaintGL() call to occur
 }
@@ -339,7 +356,13 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
         update(); // asks for a PaintGL() call to occur
     }
 }
+void Realtime::setCameraPathLooping(bool loop) {
+    m_loopCameraPath = loop;
 
+    // Restart the camera animation when the setting changes
+    m_totalTime = 0.0f;
+    m_cameraPathFinished = false;
+}
 void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
@@ -360,34 +383,52 @@ void Realtime::timerEvent(QTimerEvent *event) {
     float distance = 5.0f * deltaTime;
     const auto& keyframes = m_camera.getKeyframes();
 
-    if (keyframes.size() >= 2) {
+    if (keyframes.size() >= 2  && !m_cameraPathFinished)  {
         float startTime = keyframes.front().time;
         float endTime = keyframes.back().time;
         float duration = endTime - startTime;
         // track time in path
-        float animTime = startTime + std::fmod(m_totalTime, duration);
-        //float animTime = std::clamp(m_totalTime, startTime, endTime);
+        float animTime;
 
-        // find which keyframe segment animTime falls into
-        int segment = 0;
-        for (int i = 0; i < keyframes.size() - 1; i++){
-            if (animTime >= keyframes[i].time && animTime <= keyframes[i + 1].time){
-                segment = static_cast<int>(i);
-                break;
-            }
+        if (m_loopCameraPath) {
+            // Loop continuously
+            animTime = startTime + std::fmod(m_totalTime, duration);
+        } else {
+            // Play once, then clamp to the final keyframe
+            animTime = std::min(startTime + m_totalTime, endTime);
         }
-        // normalize t within the segment's duration
-        float segStart = keyframes[segment].time;
-        float segEnd = keyframes[segment + 1].time;
-        float t = (animTime - segStart) / (segEnd - segStart);
-        // interpolate position and look
-        glm::vec3 currentPos = (1.0f - t) * keyframes[segment].position +  t * keyframes[segment + 1].position;
-        glm::vec3 currentLook = (1.0f - t) * keyframes[segment].lookAt + t * keyframes[segment + 1].lookAt;
+        if (!m_loopCameraPath && m_totalTime >= duration) {
+            m_cameraPathFinished = true;
+        }
+        glm::vec3 currentPos;
+        glm::vec3 currentLook;
 
-        // look direction vector
-        glm::vec3 lookDir = currentLook - currentPos;
-        m_camera.setCameraView(currentPos, lookDir);
-    }
+        if (m_cameraPathFinished) {
+            // Keep the camera at the final keyframe
+            currentPos = keyframes.back().position;
+            currentLook = keyframes.back().lookAt;
+        } else {
+            // find which keyframe segment animTime falls into
+            int segment = 0;
+            for (int i = 0; i < keyframes.size() - 1; i++){
+                if (animTime >= keyframes[i].time && animTime <= keyframes[i + 1].time){
+                    segment = static_cast<int>(i);
+                    break;
+                }
+            }
+
+            // normalize t within the segment's duration
+            float segStart = keyframes[segment].time;
+            float segEnd = keyframes[segment + 1].time;
+            float t = (animTime - segStart) / (segEnd - segStart);
+            // interpolate position and look
+            currentPos = (1.0f - t) * keyframes[segment].position +  t * keyframes[segment + 1].position;
+            currentLook = (1.0f - t) * keyframes[segment].lookAt + t * keyframes[segment + 1].lookAt;
+            }
+            // look direction vector
+            glm::vec3 lookDir = currentLook - currentPos;
+            m_camera.setCameraView(currentPos, lookDir);
+        }
 
     // camera path
     // Use deltaTime and m_keyMap here to move around

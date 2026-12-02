@@ -15,6 +15,11 @@ struct Settings {
     bool extraCredit2 = false;
     bool extraCredit3 = false;
     bool extraCredit4 = false;
+
+    // Particle settings
+    int particleOpacity = 15;             // 0-100
+    float particleInitialVelocity = 1.5f; // 0-5
+    float particleAcceleration = -9.81f;  // -9.81-0
 };
 
 

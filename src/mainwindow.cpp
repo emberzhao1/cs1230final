@@ -163,6 +163,11 @@ void MainWindow::initialize() {
     ec4->setText(QStringLiteral("Extra Credit 4"));
     ec4->setChecked(false);
 
+    // Camera path looping checkbox
+    cameraLoop = new QCheckBox();
+    cameraLoop->setText(QStringLiteral("Loop Camera Path"));
+    cameraLoop->setChecked(true);
+
     vLayout->addWidget(uploadFile);
     vLayout->addWidget(saveImage);
     vLayout->addWidget(tesselation_label);
@@ -176,6 +181,15 @@ void MainWindow::initialize() {
     vLayout->addWidget(far_label);
     vLayout->addWidget(farLayout);
 
+    vLayout->addWidget(camera_label);
+    vLayout->addWidget(near_label);
+    vLayout->addWidget(nearLayout);
+    vLayout->addWidget(far_label);
+    vLayout->addWidget(farLayout);
+
+    // Camera path checkbox
+    vLayout->addWidget(cameraLoop);
+
     // From old Project 6
     // vLayout->addWidget(filters_label);
     // vLayout->addWidget(filter1);
@@ -188,6 +202,82 @@ void MainWindow::initialize() {
     vLayout->addWidget(ec3);
     vLayout->addWidget(ec4);
 
+    QLabel *particle_label = new QLabel();
+    particle_label->setText("Particle Controls");
+    particle_label->setFont(font);
+
+    // opacity slider
+    opacitySlider = new QSlider(Qt::Horizontal);
+    opacitySlider->setMinimum(0);
+    opacitySlider->setMaximum(100);
+    opacitySlider->setValue(15);
+
+    opacityBox = new QSpinBox();
+    opacityBox->setMinimum(0);
+    opacityBox->setMaximum(100);
+    opacityBox->setValue(15);
+    opacityBox->setSuffix("%");
+
+    // initial velocity slider
+    velocitySlider = new QSlider(Qt::Horizontal);
+    velocitySlider->setMinimum(0);
+    velocitySlider->setMaximum(500);
+    velocitySlider->setValue(150);
+
+    velocityBox = new QDoubleSpinBox();
+    velocityBox->setMinimum(0.0);
+    velocityBox->setMaximum(5.0);
+    velocityBox->setSingleStep(0.1);
+    velocityBox->setValue(1.5);
+
+    // acceleration slider
+    accelerationSlider = new QSlider(Qt::Horizontal);
+    accelerationSlider->setMinimum(-981);
+    accelerationSlider->setMaximum(0);
+    accelerationSlider->setValue(-981);
+
+    accelerationBox = new QDoubleSpinBox();
+    accelerationBox->setMinimum(-9.81);
+    accelerationBox->setMaximum(0.0);
+    accelerationBox->setSingleStep(0.1);
+    accelerationBox->setValue(-9.81);
+
+    // Opacity layout
+    QGroupBox *opacityLayout = new QGroupBox();
+    QHBoxLayout *opacityL = new QHBoxLayout();
+
+    opacityL->addWidget(opacitySlider);
+    opacityL->addWidget(opacityBox);
+    opacityLayout->setLayout(opacityL);
+
+    // Velocity layout
+    QGroupBox *velocityLayout = new QGroupBox();
+    QHBoxLayout *velocityL = new QHBoxLayout();
+
+    velocityL->addWidget(velocitySlider);
+    velocityL->addWidget(velocityBox);
+    velocityLayout->setLayout(velocityL);
+
+    // Acceleration layout
+    QGroupBox *accelerationLayout = new QGroupBox();
+    QHBoxLayout *accelerationL = new QHBoxLayout();
+
+    accelerationL->addWidget(accelerationSlider);
+    accelerationL->addWidget(accelerationBox);
+    accelerationLayout->setLayout(accelerationL);
+
+    vLayout->addWidget(particle_label);
+
+    vLayout->addWidget(new QLabel("Opacity:"));
+    vLayout->addWidget(opacityLayout);
+
+    vLayout->addWidget(new QLabel("Initial Velocity:"));
+    vLayout->addWidget(velocityLayout);
+
+    vLayout->addWidget(new QLabel("Acceleration:"));
+    vLayout->addWidget(accelerationLayout);
+
+
     connectUIElements();
 
     // Set default values of 5 for tesselation parameters
@@ -197,8 +287,66 @@ void MainWindow::initialize() {
     // Set default values for near and far planes
     onValChangeNearBox(0.1f);
     onValChangeFarBox(10.f);
+
+
+}
+void MainWindow::connectOpacity() {
+    connect(opacitySlider, &QSlider::valueChanged,
+            this, &MainWindow::onValChangeOpacity);
+
+    connect(opacityBox,
+            static_cast<void(QSpinBox::*)(int)>(&QSpinBox::valueChanged),
+            this, &MainWindow::onValChangeOpacity);
 }
 
+void MainWindow::connectVelocity() {
+    connect(velocitySlider, &QSlider::valueChanged,
+            this, &MainWindow::onValChangeVelocity);
+
+    connect(velocityBox,
+            &QDoubleSpinBox::valueChanged,
+            this, [this](double value) {
+                onValChangeVelocity(qRound(value * 100.0));
+            });
+}
+
+void MainWindow::connectAcceleration() {
+    connect(accelerationSlider, &QSlider::valueChanged,
+            this, &MainWindow::onValChangeAcceleration);
+
+    connect(accelerationBox,
+            &QDoubleSpinBox::valueChanged,
+            this, [this](double value) {
+                onValChangeAcceleration(qRound(value * 100.0));
+            });
+}
+
+void MainWindow::onValChangeOpacity(int value) {
+    opacitySlider->setValue(value);
+    opacityBox->setValue(value);
+
+    settings.particleOpacity = value;
+
+    realtime->settingsChanged();
+}
+
+void MainWindow::onValChangeVelocity(int value) {
+    velocitySlider->setValue(value);
+    velocityBox->setValue(value / 100.0);
+
+    settings.particleInitialVelocity = value / 100.0f;
+
+    realtime->settingsChanged();
+}
+
+void MainWindow::onValChangeAcceleration(int value) {
+    accelerationSlider->setValue(value);
+    accelerationBox->setValue(value / 100.0);
+
+    settings.particleAcceleration = value / 100.0f;
+
+    realtime->settingsChanged();
+}
 void MainWindow::finish() {
     realtime->finish();
     delete(realtime);
@@ -215,6 +363,10 @@ void MainWindow::connectUIElements() {
     connectNear();
     connectFar();
     connectExtraCredit();
+    connectOpacity();
+    connectVelocity();
+    connectAcceleration();
+    connectCameraLoop();
 }
 
 
@@ -229,7 +381,13 @@ void MainWindow::connectUIElements() {
 void MainWindow::connectUploadFile() {
     connect(uploadFile, &QPushButton::clicked, this, &MainWindow::onUploadFile);
 }
-
+void MainWindow::connectCameraLoop() {
+    connect(cameraLoop, &QCheckBox::toggled,
+            this, &MainWindow::onCameraLoopChanged);
+}
+void MainWindow::onCameraLoopChanged(bool checked) {
+    realtime->setCameraPathLooping(checked);
+}
 void MainWindow::connectSaveImage() {
     connect(saveImage, &QPushButton::clicked, this, &MainWindow::onSaveImage);
 }

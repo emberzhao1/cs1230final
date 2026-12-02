@@ -56,6 +56,16 @@ private:
     QCheckBox *ec3;
     QCheckBox *ec4;
 
+    // Particle controls
+    QSlider *opacitySlider;
+    QSlider *velocitySlider;
+    QSlider *accelerationSlider;
+
+    QSpinBox *opacityBox;
+    QDoubleSpinBox *velocityBox;
+    QDoubleSpinBox *accelerationBox;
+    QCheckBox *cameraLoop;
+
 private slots:
     // From old Project 6
     // void onPerPixelFilter();
@@ -70,6 +80,14 @@ private slots:
     void onValChangeNearBox(double newValue);
     void onValChangeFarBox(double newValue);
 
+    void onValChangeOpacity(int value);
+    void onValChangeVelocity(int value);
+    void onValChangeAcceleration(int value);
+    void connectOpacity();
+    void connectVelocity();
+    void connectAcceleration();
+    void connectCameraLoop();
+    void onCameraLoopChanged(bool checked);
     // Extra Credit:
     void onExtraCredit1();
     void onExtraCredit2();

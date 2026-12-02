@@ -25,6 +25,7 @@ public:
     SceneCameraData getCameraData() const;
 
     SceneNode *getRootNode() const;
+    std::vector<SceneCameraKeyframe> getCameraKeyframes() const;
 
 private:
     // The filename should be contained within this parser implementation.
@@ -37,6 +38,7 @@ private:
     bool parseGroupData(const QJsonObject &object, SceneNode *node);
     bool parsePrimitive(const QJsonObject &prim, SceneNode *node);
     bool parseLightData(const QJsonObject &lightData, SceneNode *node);
+    bool parseCameraKeyframes(const QJsonValue &cameraPath);
 
     std::string file_name;
 
@@ -44,6 +46,7 @@ private:
 
     SceneGlobalData m_globalData;
     SceneCameraData m_cameraData;
+    std::vector<SceneCameraKeyframe> m_cameraKeyframes;
 
     SceneNode *m_root;
     std::vector<SceneNode *> m_nodes;

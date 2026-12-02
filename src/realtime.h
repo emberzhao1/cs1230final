@@ -25,6 +25,7 @@ public:
     void sceneChanged();
     void settingsChanged();
     void saveViewportImage(std::string filePath);
+    void setCameraPathLooping(bool loop);
 
 public slots:
     void tick(QTimerEvent* event);                      // Called once per tick of m_timer
@@ -112,5 +113,8 @@ private:
     float m_totalTime = 0.0f;
     // GLint m_lightColorLoc;
     // GLint m_lightPosLoc;
+
+    bool m_loopCameraPath = true;
+    bool m_cameraPathFinished = false;
 
 };

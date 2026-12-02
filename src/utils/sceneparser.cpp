@@ -15,8 +15,10 @@ bool SceneParser::parse(std::string filepath, RenderData &renderData) {
     // populate renderData with global data, lights, and camera data
     renderData.globalData = fileReader.getGlobalData();
     renderData.cameraData = fileReader.getCameraData();
+    renderData.cameraKeyframes = fileReader.getCameraKeyframes();
     auto root = fileReader.getRootNode();
     renderData.shapes.clear();
+    renderData.lights.clear();
     glm::mat4 CTM = glm::mat4(1.0f);
 
     // populate renderData's list of primitives and their transforms.

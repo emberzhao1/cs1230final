@@ -9,9 +9,9 @@ void ParticleSystem::spawnParticle(){
     // 2. initial velocity
     float rz = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
     float rx = ((float)rand() / RAND_MAX - 0.5f) * 0.4f;
-    droplet.velocity = glm::vec3(0.0f, -1.5f, 0.0f);
+    droplet.velocity = glm::vec3(0.0f, -m_initialVelocity, 0.0f);
     // 3. initialize acceleration
-    droplet.acceleration = glm::vec3(0.0f, -9.81f, 0.0f);
+    droplet.acceleration = glm::vec3(0.0f, m_acceleration, 0.0f);
 
     // initialize size, lifetime, and active
     droplet.size = 0.1f;
@@ -31,7 +31,7 @@ void ParticleSystem::updateParticles(float deltaTime){
             continue;
         }
         // update velocity with acceleration
-        droplet.velocity += droplet.acceleration * deltaTime * 0.05f;
+        droplet.velocity += droplet.acceleration * deltaTime;
         // update position
         droplet.position += droplet.velocity * deltaTime;
         // update lifetime
@@ -42,6 +42,17 @@ void ParticleSystem::updateParticles(float deltaTime){
         }
     }
 
+}
+void ParticleSystem::setInitialVelocity(float velocity) {
+    m_initialVelocity = velocity;
+}
+
+void ParticleSystem::setAcceleration(float acceleration) {
+    m_acceleration = acceleration;
+}
+
+void ParticleSystem::setOpacity(float opacity) {
+    m_opacity = opacity;
 }
 glm::mat4 ParticleSystem::translate(glm::vec3 t){
     glm::mat4 T(1.0f);
@@ -118,7 +129,7 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     // upload frame-level uniforms
     glUniformMatrix4fv(viewLoc, 1, GL_FALSE, &viewMatrix[0][0]);
     glUniformMatrix4fv(projLoc, 1, GL_FALSE, &projMatrix[0][0]);
-    glUniform4f(colorLoc, 0.2f, 0.6f, 1.0f, 0.15f); // blue with 15% opacity
+    glUniform4f(colorLoc, 0.2f, 0.6f, 1.0f, m_opacity); // blue with 15% opacity
     glUniform3f(lightDirLoc, 0.5f, 1.0f, 0.5f);
     glUniform3f(camLoc, cameraPos.x, cameraPos.y, cameraPos.z);
 
@@ -145,4 +156,5 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     glBindVertexArray(0);
     glUseProgram(0);
     glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
 }

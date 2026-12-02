@@ -60,6 +60,9 @@ SceneGlobalData ScenefileReader::getGlobalData() const {
 SceneCameraData ScenefileReader::getCameraData() const {
     return m_cameraData;
 }
+std::vector<SceneCameraKeyframe> ScenefileReader::getCameraKeyframes() const {
+    return m_cameraKeyframes;
+}
 
 SceneNode *ScenefileReader::getRootNode() const {
     return m_root;
@@ -104,7 +107,7 @@ bool ScenefileReader::readJSON() {
     }
 
     QStringList requiredFields = {"globalData", "cameraData"};
-    QStringList optionalFields = {"name", "groups", "templateGroups"};
+    QStringList optionalFields = {"name", "groups", "templateGroups", "cameraPath"};
     // If other fields are present, raise an error
     QStringList allFields = requiredFields + optionalFields;
     for (auto &field : scenefile.keys()) {
@@ -124,6 +127,13 @@ bool ScenefileReader::readJSON() {
     if (!parseCameraData(scenefile["cameraData"].toObject())) {
         std::cout << "could not parse \"cameraData\"" << std::endl;
         return false;
+    }
+    // Parse camera animation keyframes if provided
+    if (scenefile.contains("cameraPath")) {
+        if (!parseCameraKeyframes(scenefile["cameraPath"])) {
+            std::cout << "could not parse \"cameraPath\"" << std::endl;
+            return false;
+        }
     }
 
     // Parse the template groups
@@ -519,7 +529,106 @@ bool ScenefileReader::parseCameraData(const QJsonObject &cameradata) {
 
     return true;
 }
+bool ScenefileReader::parseCameraKeyframes(const QJsonValue &cameraPath) {
+    if (!cameraPath.isArray()) {
+        std::cout << "cameraPath must be an array" << std::endl;
+        return false;
+    }
 
+    QJsonArray keyframes = cameraPath.toArray();
+
+    if (keyframes.size() < 2) {
+        std::cout << "cameraPath must contain at least 2 keyframes" << std::endl;
+        return false;
+    }
+
+    m_cameraKeyframes.clear();
+
+    for (const QJsonValue &value : keyframes) {
+        if (!value.isObject()) {
+            std::cout << "cameraPath keyframes must be objects" << std::endl;
+            return false;
+        }
+
+        QJsonObject keyframeObject = value.toObject();
+
+        QStringList requiredFields = {"position", "lookAt", "time"};
+
+        for (const QString &field : requiredFields) {
+            if (!keyframeObject.contains(field)) {
+                std::cout << "cameraPath keyframe missing field: "
+                          << field.toStdString() << std::endl;
+                return false;
+            }
+        }
+
+        // Make sure there are no unexpected fields
+        for (const QString &field : keyframeObject.keys()) {
+            if (!requiredFields.contains(field)) {
+                std::cout << "unknown cameraPath keyframe field: "
+                          << field.toStdString() << std::endl;
+                return false;
+            }
+        }
+
+        QJsonValue positionValue = keyframeObject["position"];
+        QJsonValue lookAtValue = keyframeObject["lookAt"];
+        QJsonValue timeValue = keyframeObject["time"];
+
+        if (!positionValue.isArray() || !lookAtValue.isArray()) {
+            std::cout << "cameraPath position and lookAt must be arrays" << std::endl;
+            return false;
+        }
+
+        if (!timeValue.isDouble()) {
+            std::cout << "cameraPath time must be a number" << std::endl;
+            return false;
+        }
+
+        QJsonArray positionArray = positionValue.toArray();
+        QJsonArray lookAtArray = lookAtValue.toArray();
+
+        if (positionArray.size() != 3 || lookAtArray.size() != 3) {
+            std::cout << "cameraPath position and lookAt must have 3 elements" << std::endl;
+            return false;
+        }
+
+        // Check that all position and lookAt components are numbers
+        for (int i = 0; i < 3; i++) {
+            if (!positionArray[i].isDouble() || !lookAtArray[i].isDouble()) {
+                std::cout << "cameraPath position and lookAt must contain numbers" << std::endl;
+                return false;
+            }
+        }
+
+        SceneCameraKeyframe keyframe;
+
+        keyframe.position = glm::vec3(
+            positionArray[0].toDouble(),
+            positionArray[1].toDouble(),
+            positionArray[2].toDouble()
+            );
+
+        keyframe.lookAt = glm::vec3(
+            lookAtArray[0].toDouble(),
+            lookAtArray[1].toDouble(),
+            lookAtArray[2].toDouble()
+            );
+
+        keyframe.time = timeValue.toDouble();
+
+        // Ensure timestamps are strictly increasing
+        if (!m_cameraKeyframes.empty() &&
+            keyframe.time <= m_cameraKeyframes.back().time) {
+            std::cout << "cameraPath timestamps must be strictly increasing" << std::endl;
+            return false;
+        }
+
+        m_cameraKeyframes.push_back(keyframe);
+    }
+
+    return true;
+}
 bool ScenefileReader::parseTemplateGroups(const QJsonValue &templateGroups) {
     if (!templateGroups.isArray()) {
         std::cout << "templateGroups must be an array" << std::endl;

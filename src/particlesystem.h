@@ -24,6 +24,9 @@ public:
     void updateParticles(float deltaTime); // update how much time has passed since the previous frame
     // drawing all active droplets using OpenGL
     void renderParticles(GLuint particleShader, GLuint sphereVAO, const glm::mat4& viewMatrix, const glm::mat4& projMatrix, int sphereVertexCount);
+    void setInitialVelocity(float velocity);
+    void setAcceleration(float acceleration);
+    void setOpacity(float opacity);
 private:
     std::vector<Droplet> m_droplets;
     glm::mat4 translate(glm::vec3 t);
@@ -31,4 +34,8 @@ private:
     glm::mat4 rotateX(float angleRad);
     glm::mat4 rotateY(float angleRad);
     glm::mat4 rotateZ(float angleRad);
+
+    float m_initialVelocity = 1.5f;
+    float m_acceleration = -9.81f;
+    float m_opacity = 0.15f;
 };

@@ -68,7 +68,7 @@ public:
     //void setCameraPath();
     std::vector<Keyframe> getKeyframes();
     void setCameraView(const glm::vec3& newPos, const glm::vec3& newLook);
-    void setKeyframes();
+    void setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes);
 private:
     glm::vec3 rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle);
     glm::mat4 m_viewMatrix;
