@@ -25,14 +25,17 @@ https://github.com/user-attachments/assets/379ad6fc-9389-4643-a98c-9faa51d077f7
 
 https://github.com/user-attachments/assets/2f691ecf-8962-47b3-b3a3-ec5fd22a8fbc
 
-5. slow droplet speed
+5. slow droplet speed with 15% opacity droplet (mostly transparent)
 
-https://github.com/user-attachments/assets/963af5b3-0f36-4925-bdd6-2852ae8cae14
 
-6. slow droplet speed with higher opacity droplet (less transparent)
-   
+https://github.com/user-attachments/assets/e5af50a0-4ba7-46a2-bc35-68c7299d9272
 
-https://github.com/user-attachments/assets/389dd1bd-a00a-412a-9c19-f5c59fa29068
+
+
+6. slow droplet speed with 100% opacity droplet (less transparent)
+
+
+https://github.com/user-attachments/assets/d15f0745-acd9-4e71-ac79-3c1a2689d312
 
 
 
@@ -42,19 +45,22 @@ I am showing that my pre-defined camera path is able to handle having no keyfram
 1. empty keyframes
 
 
-https://github.com/user-attachments/assets/98dea051-98be-4213-8332-36efd8d8c98e
+https://github.com/user-attachments/assets/160b5d1f-f19c-4c7a-bdff-719c21f3f615
+
 
 
 2. looping keyframes
 
 
-https://github.com/user-attachments/assets/0562b11b-fee5-425b-bae3-66375143e36c
+
+https://github.com/user-attachments/assets/27a8da47-c2d7-4d3e-a815-ba74e7c6b152
+
 
 
 3. single loop keyframe
 
 
-https://github.com/user-attachments/assets/88a67d0c-1201-4f91-b41a-a08ec2ba597e
+https://github.com/user-attachments/assets/b9976c6c-97bd-4198-9781-3b68d4fa37f9
 
 
 4. moving look positions
@@ -65,13 +71,12 @@ https://github.com/user-attachments/assets/e6aad2e0-5be9-46ef-ade9-8d4818856a13
 
 ### Design Choices
 
-For the droplets, I thought it would be more realistic to have a random number of particles that generate every couple of seconds. I did this using the rand() and % functions, allowing up to 3 droplets for each segment.
-I chose to have the particle system within its own class for modularity. I also chose to keep camera keyframe information inside the camera class to keep information as separated as possible.
+ To achieve natural weather behavior for the raindrop affect, the particle system uses a stochastic spawning model with pseudo-random distribution functions to generate up to three droplets per burst segment every 2.5 seconds, utilizing delta-time integration inside the main timer loop to guarantee frame-rate-independent motion. The system is fully encapsulated inside a dedicated particle class to isolate physics lifecycle management, sending individual model transform matrices to the GPU while leveraging OpenGL alpha blending to render semi-transparent water droplets. Similarly, the camera path feature keeps keyframe timestamps, 3D positions, and focus vectors encapsulated directly within the camera class, while the main application tracks global animation time and normalizes local progress across keyframe intervals to smoothly interpolate camera position and orientation. By explicitly configuring matching position and orientation values for the first and final keyframes, the camera generates a seamless, closed-loop trajectory that continuously rebuilds the camera view matrix on every frame.
 
 ### Collaboration/References
 Particle Systems - https://www.opengl-tutorial.org/intermediate-tutorials/billboards-particles/particles-instancing/
 Camera Paths - https://publications.scss.tcd.ie/tech-reports/reports.94/TCD-CS-94-18.pdf
 ### Known Bugs
-N/A - issue with resizing the main window bug not caught from project 5
+N/A
 ### Extra Credit
 N/A
