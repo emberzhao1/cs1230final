@@ -15,8 +15,8 @@ void ParticleSystem::spawnParticle(){
 
     // initialize size, lifetime, and active
     droplet.size = 0.1f;
-    droplet.lifetime = 4.0f; // 2 second lifetime
-    droplet.maxLifetime = 4.0f; // during initialization, maxLifetime = lifetime
+    // droplet.lifetime = 4.0f; // 2 second lifetime
+    // droplet.maxLifetime = 4.0f; // during initialization, maxLifetime = lifetime
 
     droplet.active = true;
 
@@ -35,9 +35,9 @@ void ParticleSystem::updateParticles(float deltaTime){
         // update position
         droplet.position += droplet.velocity * deltaTime;
         // update lifetime
-        droplet.lifetime -= deltaTime;
+        // droplet.lifetime -= deltaTime;
         // expired droplets
-        if (droplet.lifetime <= 0.0f || droplet.position.y <= -0.5f){
+        if (/*droplet.lifetime <= 0.0f || */droplet.position.y <= -0.5f){
             droplet.active = false;
         }
     }
@@ -117,7 +117,7 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     glUseProgram(particleShader);
 
     // get uniform locations
-    GLint modelLoc = glGetUniformLocation(particleShader, "model");
+    //GLint modelLoc = glGetUniformLocation(particleShader, "model");
     GLint viewLoc = glGetUniformLocation(particleShader, "view");
     GLint projLoc = glGetUniformLocation(particleShader, "proj");
     GLint colorLoc = glGetUniformLocation(particleShader, "waterColor");
@@ -133,28 +133,73 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     glUniform3f(lightDirLoc, 0.5f, 1.0f, 0.5f);
     glUniform3f(camLoc, cameraPos.x, cameraPos.y, cameraPos.z);
 
-    // bind sphere VAO
-    glBindVertexArray(sphereVAO);
+    // vector to hold all active droplets
+    std::vector<glm::mat4> instanceMatrices;
 
-    // for constant sizes
+    // build a matrix for each active droplet
     glm::mat4 S = scale(glm::vec3(0.01f, 0.1f, 0.01f));
-
     for (Droplet& droplet: m_droplets){
         if (!droplet.active){
             continue;
         }
         glm::mat4 T = translate(droplet.position);
-        // create a model matrix M = T * S
         glm::mat4 model = T * S;
-        // send model matrix to shader
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
-        // draw droplet
-        glDrawArrays(GL_TRIANGLES, 0, sphereVertexCount);
+
+        instanceMatrices.push_back(model);
     }
+
+    // upload the matrices to the instance VBO
+    // bind sphere VAO
+    glBindVertexArray(sphereVAO);
+
+    if (m_instanceVBO == 0){ // creates instance VBO for first time being rendered
+        glGenBuffers(1,&m_instanceVBO);
+    }
+
+    // make it the current array buffer
+    glBindBuffer(GL_ARRAY_BUFFER, m_instanceVBO);
+
+    glBufferData(GL_ARRAY_BUFFER, instanceMatrices.size() * sizeof(glm::mat4), instanceMatrices.data(), GL_DYNAMIC_DRAW);
+
+    // for each column in the model matrix
+    for (int i = 0; i < 4; i++){ // locations 2-5 since sphere VAO uses location 0 and 1 already
+        glEnableVertexAttribArray(2 + i);
+        glVertexAttribPointer(2 + i, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4), (void*)(sizeof(glm::vec4) * i));
+
+        // this tells opengl to advance the next matrix once per instance instead of once per vertex (every matrix has its own instance)
+        glVertexAttribDivisor(2 + i, 1);
+    }
+
+    // draw all active droplets
+    glDrawArraysInstanced(GL_TRIANGLES, 0, sphereVertexCount, static_cast<GLsizei>(instanceMatrices.size()));
+
+    // OLD ITERATIVE APPROACH
+    // // for constant sizes
+    // glm::mat4 S = scale(glm::vec3(0.01f, 0.1f, 0.01f));
+
+    // for (Droplet& droplet: m_droplets){
+    //     if (!droplet.active){
+    //         continue;
+    //     }
+    //     glm::mat4 T = translate(droplet.position);
+    //     // create a model matrix M = T * S
+    //     glm::mat4 model = T * S;
+    //     // send model matrix to shader
+    //     glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
+    //     // draw droplet
+    //     glDrawArrays(GL_TRIANGLES, 0, sphereVertexCount);
+    // }
 
     // clean up openGL state
     glBindVertexArray(0);
     glUseProgram(0);
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
+}
+
+void ParticleSystem::cleanUp(){
+    if (m_instanceVBO != 0){
+        glDeleteBuffers(1, &m_instanceVBO);
+        m_instanceVBO = 0;
+    }
 }

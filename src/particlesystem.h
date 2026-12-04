@@ -11,8 +11,8 @@ public:
         glm::vec3 velocity{0.0f};
         glm::vec3 acceleration{0.0f};
 
-        float lifetime{0.0f};
-        float maxLifetime{0.0f};
+        // float lifetime{0.0f};
+        // float maxLifetime{0.0f};
 
         float size = 0.0f;
 
@@ -27,6 +27,7 @@ public:
     void setInitialVelocity(float velocity);
     void setAcceleration(float acceleration);
     void setOpacity(float opacity);
+    void cleanUp();
 private:
     std::vector<Droplet> m_droplets;
     glm::mat4 translate(glm::vec3 t);
@@ -38,4 +39,7 @@ private:
     float m_initialVelocity = 1.5f;
     float m_acceleration = -9.81f;
     float m_opacity = 0.15f;
+
+    // stores the transformation matrix for each droplet
+    GLuint m_instanceVBO = 0;
 };

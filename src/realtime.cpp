@@ -42,6 +42,7 @@ void Realtime::finish() {
     glDeleteVertexArrays(1, &m_vao);
     glDeleteProgram(m_shader);
     glDeleteProgram(m_particleShader);
+    m_particleSystem.cleanUp();
 
     this->doneCurrent();
 }
