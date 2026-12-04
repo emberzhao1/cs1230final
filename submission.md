@@ -53,20 +53,26 @@ https://github.com/user-attachments/assets/160b5d1f-f19c-4c7a-bdff-719c21f3f615
 
 
 
-https://github.com/user-attachments/assets/27a8da47-c2d7-4d3e-a815-ba74e7c6b152
+
+https://github.com/user-attachments/assets/fe14ccb8-dfbc-4b0c-a320-46721c6b3cda
+
 
 
 
 3. single loop keyframe
 
 
-https://github.com/user-attachments/assets/b9976c6c-97bd-4198-9781-3b68d4fa37f9
+
+https://github.com/user-attachments/assets/ae273feb-83fa-49d7-8e11-6a6273a642a0
+
 
 
 4. moving look positions
 
 
-https://github.com/user-attachments/assets/e6aad2e0-5be9-46ef-ade9-8d4818856a13
+
+https://github.com/user-attachments/assets/7997e41d-c186-42ef-8b1a-dd8d8a732eb9
+
 
 
 ### Design Choices
