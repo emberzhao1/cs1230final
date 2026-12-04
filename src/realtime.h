@@ -44,6 +44,8 @@ private:
     void timerEvent(QTimerEvent *event) override;
     void setupShapeMesh(GLuint &vao, GLuint &vbo, const std::vector<float>&data);
     void updateShapeData();
+    glm::vec3 lerp(const glm::vec3 &A, const glm::vec3 &B, float u);
+    glm::vec3 evalBezier(const glm::vec3 &P0, const glm::vec3 &C1, const glm::vec3 &C2, const glm::vec3 &P3, float t);
 
     // Tick Related Variables
     int m_timer;                                        // Stores timer which attempts to run ~60 times per second
