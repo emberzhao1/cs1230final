@@ -74,17 +74,17 @@ private:
 
     // primitive stuff
     GLuint m_shader;
-    GLuint vbo_cube;
-    GLuint vao_cube;
-    GLuint vbo_cone;
-    GLuint vao_cone;
-    GLuint vbo_cyl;
-    GLuint vao_cyl;
-    GLuint vbo_sphere;
-    GLuint vao_sphere;
+    GLuint vbo_cube = 0;
+    GLuint vao_cube = 0;
+    GLuint vbo_cone = 0;
+    GLuint vao_cone = 0;
+    GLuint vbo_cyl = 0;
+    GLuint vao_cyl = 0;
+    GLuint vbo_sphere = 0;
+    GLuint vao_sphere = 0;
 
-    GLuint vao_obj;
-    GLuint vbo_obj;
+    GLuint vao_obj = 0;
+    GLuint vbo_obj = 0;
     void obj_prep();
 
     // glm::mat4 m_model = glm::mat4(1);

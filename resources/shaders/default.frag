@@ -42,7 +42,7 @@ void main() {
     for (int i = 0; i < light_count; ++i) {
         vec4 light_dir = normalize(light_pos[i] - world_spa_pos);
 
-        if (light_type[i] == 1.0f) { 
+        if (light_type[i] == 1.0) {
             // directional
             light_dir = -normalize(lightdir[i]);
         }
@@ -56,26 +56,26 @@ void main() {
             specular_comp = vec4(specular_term * pow(clamp(dot(reflect(-light_dir, w_norm), cam_dir), 0, 1), shiny));
         }
 
-        float fatt = 0.0f;
+        float fatt = 0.0;
 
-        if (light_type[i] == 1.0f) { 
+        if (light_type[i] == 1.0) {
             // directional
             fatt = 1.0f;
         } else {
             float dist = distance(light_pos[i], world_spa_pos);
-            fatt = max(min(1.0f, 1.0f / (attenuation[i][0] + (attenuation[i][1] * dist) + (attenuation[i][2] * dist * dist))), 0.0f);
+            fatt = max(min(1.0, 1.0 / (attenuation[i][0] + (attenuation[i][1] * dist) + (attenuation[i][2] * dist * dist))), 0.0);
         }
 
         vec4 light_intensity = light_color[i];
 
-        if (light_type[i] == 2.0f) { 
+        if (light_type[i] == 2.0) {
             // spotlight
            float x = acos(clamp(dot(normalize(lightdir[i]), -light_dir), -1.0, 1.0)); 
            // in radians
             if (x > angle[i]) {
-                light_intensity = vec4(0.0f);
+                light_intensity = vec4(0.0);
             }
-            if (x > (angle[i] - penumbra[i]) && x <= angle[i]) {
+            if (penumbra[i] > 0.0001 && x > (angle[i] - penumbra[i]) && x <= angle[i]) {
                 float falloff = -2 * pow(((x - angle[i] + penumbra[i]) / (penumbra[i])), 3) + 3 * pow(((x - angle[i] + penumbra[i]) / penumbra[i]), 2);
 
                 light_intensity = light_color[i] * (1 - falloff);

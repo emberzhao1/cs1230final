@@ -75,7 +75,7 @@ glm::vec4 phong(Intersects intersection, RenderData& render_data, glm::vec4 cam_
             glm::vec4 diffuse_comp = diffuse_term * L_norm_dot;
 
             glm::vec4 R_term = - L_term + 2.0f * L_norm_dot * norm;
-            glm::vec4 spec_comp = specular_term * pow(std::max(0.0f, glm::dot(-cam_dir_vec, R_term)), intersection.rend_shape_data->primitive.material.shininess);
+            glm::vec4 spec_comp = specular_term * static_cast<float>(pow(std::max(0.0f, glm::dot(-cam_dir_vec, R_term)), intersection.rend_shape_data->primitive.material.shininess));
 
             float fatt;
 

@@ -89,6 +89,7 @@ add_executable(${PROJECT_NAME}
     src/raytracer/src/antialiasing/texturefilter.h
     src/raytracer/src/antialiasing/supersample.cpp
     src/raytracer/src/antialiasing/supersample.h
+    src/debug.h
     
 
 )

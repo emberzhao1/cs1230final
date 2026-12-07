@@ -1,6 +1,7 @@
 #include "depth.h"
 #include <cmath>
 #include <iostream>
+#include <algorithm>
 
 
 // assume FBO already generated

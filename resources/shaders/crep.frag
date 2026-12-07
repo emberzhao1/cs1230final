@@ -27,19 +27,19 @@ void main() {
     for (int i = 0; i < sample_num; i++) {
         uv_frag -= delta_tex_coor;
 
-        vec4 sample;
+        vec4 sampleColor;
 
         if (distance(uv_frag, light_screen_pos) < 0.1) {
-            sample = vec4(1.0);
+            sampleColor = vec4(1.0);
         } else if (uv_frag.x < 0 || uv_frag.x > 1 || uv_frag.y < 0 || uv_frag.y > 1) {
             break;
         } else {
-            sample = texture(occlusion, uv_frag);
+            sampleColor = texture(occlusion, uv_frag);
         }
 
-        sample *= illumination_decay * weight;
+        sampleColor *= illumination_decay * weight;
 
-        color += sample;
+        color += sampleColor;
 
         illumination_decay *= decay;
     }
