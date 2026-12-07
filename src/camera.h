@@ -24,7 +24,8 @@ public:
     void rotatePitch(float deltaY);
     std::vector<Keyframe> getKeyframes();
     void setCameraView(const glm::vec3& newPos, const glm::vec3& newLook);
-    //void setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes); // TODO
+    glm::mat4 getProjectionMatrix(){return m_projection;};
+    void setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes); // TODO
 
     // Returns the view matrix for the current camera settings.
     // You might also want to define another function that return the inverse of the view matrix.
@@ -75,7 +76,7 @@ private:
     // FOR CAMERA PATH
     glm::vec3 rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle);
     std::vector<Keyframe> m_keyframes;
-    glm::vec4 m_look; // TODO: temporary
+    glm::vec4 m_look;
     glm::vec4 m_up;
     glm::vec4 m_pos;
 

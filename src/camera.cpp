@@ -6,6 +6,10 @@
 // }
 
 glm::mat4 Camera::calcViewMatrix(glm::vec4 look, glm::vec4 up, glm::vec4 pos) {
+    // set for camera path
+    m_look = look;
+    m_up = up;
+    m_pos = pos;
     glm::vec3 w_vec = -glm::normalize(glm::vec3(look));
     glm::vec3 v_vec = glm::normalize(glm::vec3(up) - (glm::dot(glm::vec3(up), w_vec) * w_vec));
     glm::vec3 u_vec = glm::cross(v_vec, w_vec);
@@ -140,18 +144,17 @@ float Camera::getAperture(const SceneCameraData &cam_data) const {
 }
 
 // CAMERA PATH
-// TODO
-// void Camera::setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes) {
-//     m_keyframes.clear();
+void Camera::setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes) {
+    m_keyframes.clear();
 
-//     for (const SceneCameraKeyframe& keyframe : keyframes) {
-//         m_keyframes.push_back({
-//             keyframe.position,
-//             keyframe.lookAt,
-//             keyframe.time
-//         });
-//     }
-// }
+    for (const SceneCameraKeyframe& keyframe : keyframes) {
+        m_keyframes.push_back({
+            keyframe.position,
+            keyframe.lookAt,
+            keyframe.time
+        });
+    }
+}
 std::vector<Camera::Keyframe> Camera::getKeyframes(){
     return m_keyframes;
 }

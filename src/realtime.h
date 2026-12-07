@@ -24,6 +24,7 @@
 #include "settings.h"
 #include "depth.h"
 #include "creprays.h"
+#include "particlesystem.h"
 
 struct VV {
     float cube_size;
@@ -43,6 +44,8 @@ public:
     void saveViewportImage(std::string filePath);
 
     void render_scene(std::string filePath);
+    void setCameraPathLooping(bool loop);
+
 
 public slots:
     void tick(QTimerEvent* event);                      // Called once per tick of m_timer
@@ -156,4 +159,15 @@ private:
     float m_weight = 0.1f;
     int m_sample_num = 100;
 
+    // PARTICLE STUFF
+    GLuint m_particleShader;
+    ParticleSystem m_particleSystem;
+    int m_sphereVertexCount;
+    float m_totalTime = 0.0;
+
+    // CAMERA PATH STUFF
+    glm::vec3 lerp(const glm::vec3 &A, const glm::vec3 &B, float u);
+    glm::vec3 evalBezier(const glm::vec3 &P0, const glm::vec3 &C1, const glm::vec3 &C2, const glm::vec3 &P3, float t);
+    bool m_loopCameraPath = true;
+    bool m_cameraPathFinished = false;
 };

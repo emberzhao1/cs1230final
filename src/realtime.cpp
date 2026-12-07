@@ -38,7 +38,13 @@ void Realtime::uniform_float(std::string name, float actual_float, GLuint shader
     GLint loc = glGetUniformLocation(shader, name.c_str());
     glUniform1f(loc, actual_float);
 }
-
+glm::vec3 Realtime::lerp(const glm::vec3 &A, const glm::vec3 &B, float u){
+    return (1.0f - u) * A + u * B;
+}
+glm::vec3 Realtime::evalBezier(const glm::vec3 &P0, const glm::vec3 &C1, const glm::vec3 &C2, const glm::vec3 &P3, float t){
+    float u = 1.0f - t;
+    return u*u*u * P0 + 3.0f * u * u * t * C1 + 3.0f * u * t * t * C2 + t*t*t * P3;
+}
 
 glm::mat4 Realtime::rodrigues(float theta, glm::vec3 axis) {
     
@@ -325,6 +331,9 @@ void Realtime::finish() {
 
     glDeleteTextures(static_cast<GLsizei>(light_depth_maps.size()), light_depth_maps.data());
     light_depth_maps.clear();
+
+    glDeleteProgram(m_particleShader);
+    m_particleSystem.cleanUp();
     
     this->doneCurrent();
 }
@@ -363,6 +372,8 @@ void Realtime::initializeGL() {
     m_occlusion_shader = ShaderLoader::createShaderProgram(":/resources/shaders/occlusion.vert", ":/resources/shaders/occlusion.frag");
 
     m_crep_shader = ShaderLoader::createShaderProgram(":/resources/shaders/crep.vert", ":/resources/shaders/crep.frag");
+    // particle shader setup
+    m_particleShader = ShaderLoader::createShaderProgram(":/resources/shaders/particle.vert", ":/resources/shaders/particle.frag");
 
     glUseProgram(m_render_depth_shader);
 
@@ -402,6 +413,10 @@ void Realtime::initializeGL() {
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindVertexArray(0);
     }
+    // Initialize particle settings
+    m_particleSystem.setInitialVelocity(0.5f);
+    m_particleSystem.setAcceleration(-9.81);
+    m_particleSystem.setOpacity(0.15);
 
     glUseProgram(0);
 }
@@ -563,6 +578,8 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         glUseProgram(0);
     }
 
+    // render particles last
+    m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount);
 }
 
 
@@ -804,7 +821,8 @@ void Realtime::sceneChanged() {
     }
     m_metaData_loaded = true;
     m_camera.setMatrix(metaData.cameraData);
-
+    // set keyframes given for camera path
+    m_camera.setKeyframes(metaData.cameraKeyframes);
     tesselation();
     }
 
@@ -928,11 +946,108 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
         update(); // asks for a PaintGL() call to occur
     }
 }
+void Realtime::setCameraPathLooping(bool loop) {
+    m_loopCameraPath = loop;
+
+    // Restart the camera animation when the setting changes
+    m_totalTime = 0.0f;
+    m_cameraPathFinished = false;
+}
 
 void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
+    // Particle drip spawning implementation
+    static float dripTimer = 0.0f;
+    dripTimer += deltaTime;
+    if (dripTimer >= 2.5f){ // spawn every 2.5 seconds;
+        int numParticles = 1 + (rand() % 2); // spawn up to 3 droplets
+        for (int i = 0; i < numParticles; i++){
+            m_particleSystem.spawnParticle();
+        }
+        dripTimer = 0.0f;
+    }
+    m_particleSystem.updateParticles(deltaTime);
     m_elapsedTimer.restart();
+
+    // camera path timing & implementation
+    float distance = 5.0f * deltaTime;
+    const auto& keyframes = m_camera.getKeyframes();
+    // only if camera path is necessary
+    if (keyframes.size() >= 2 && !m_cameraPathFinished){
+        float startTime = keyframes.front().time;
+        float endTime = keyframes.back().time;
+        float duration = endTime - startTime;
+        float animTime; // time in path
+        if (m_loopCameraPath){ animTime = startTime + std::fmod(m_totalTime, duration);}
+        else { animTime = std::min(startTime + m_totalTime , endTime); }
+        if (!m_loopCameraPath && m_totalTime >= duration){m_cameraPathFinished = true;}
+
+        glm::vec3 currentPos;
+        glm::vec3 currentLook;
+        if (m_cameraPathFinished){
+            // key camera at final key frame
+            currentPos = keyframes.back().position;
+            currentLook = keyframes.back().lookAt;
+        } else {
+            // find which keyframe segment animTime falls into
+            int segment = 0;
+            for (int i = 0; i < keyframes.size() - 1; ++i){
+                if (animTime >= keyframes[i].time && animTime <= keyframes[i + 1].time){
+                    segment = static_cast<int>(i);
+                    break;
+                }
+            }
+
+            // normal t within the segment's duration
+            float segStart = keyframes[segment].time;
+            float segEnd = keyframes[segment + 1].time;
+            float t = (animTime - segStart) / (segEnd - segStart);
+
+            // idenify surrounding keyframes
+            int prevIdx = std::max(segment - 1, 0);
+            int nextIdx = std::min(segment + 2, static_cast<int>(keyframes.size() - 1));
+
+            // initialize the 4 keyframes
+            const auto &K_prev = keyframes[prevIdx];
+            const auto &K0 = keyframes[segment];
+            const auto &K1 = keyframes[segment + 1];
+            const auto &K_next = keyframes[nextIdx];
+
+            // buckley's time ratio
+            float dt_left = (segment > 0) ? (K0.time - K_prev.time) : (K1.time - K0.time);
+            float dt_right = K1.time - K0.time;
+            float PR_i = dt_right / dt_left;
+
+            // C1_i for position & lookAt with linear interp.
+            glm::vec3 R_pos = lerp(K_prev.position, K0.position, 1.0f + PR_i);
+            glm::vec3 T_pos = lerp(R_pos, K1.position, 0.5f);
+            glm::vec3 posC1 = lerp(K0.position, T_pos, 1.0f / 3.0f);
+
+            glm::vec3 R_look = lerp(K_prev.lookAt, K0.lookAt, 1.0f + PR_i);
+            glm::vec3 T_look = lerp(R_look, K1.lookAt, 0.5f);
+            glm::vec3 lookC1 = lerp(K0.lookAt, T_look, 1.0f / 3.0f);
+
+            // C2_i is calculated using C1 of the next segment
+            float dt_next = (segment + 2 < keyframes.size()) ? (K_next.time - K1.time) : dt_right;
+            float PR_next = dt_next / dt_right;
+
+            glm::vec3 R_next_pos = lerp(K0.position, K1.position, 1.0f + PR_i);
+            glm::vec3 T_next_pos = lerp(R_next_pos, K_next.position, 0.5f);
+            glm::vec3 posC2 = lerp(K1.position, T_next_pos, 1.0f / 3.0f);
+
+            glm::vec3 R_next_look = lerp(K0.lookAt, K1.lookAt, 1.0f + PR_i);
+            glm::vec3 T_next_look = lerp(R_next_look, K_next.lookAt, 0.5f);
+            glm::vec3 lookC1_next = lerp(K1.lookAt, T_next_look, 1.0f / 3.0f);
+            glm::vec3 lookC2 = lerp(K1.lookAt, lookC1_next, -1.0f / PR_next); // reflected dir
+
+            // eval w Bezier curves
+            currentPos = evalBezier(K0.position, posC1, posC2, K1.position, t);
+            currentLook = evalBezier(K0.lookAt, lookC1, lookC2, K1.lookAt, t);
+        }
+        glm::vec3 lookDir = currentLook - currentPos;
+        m_camera.setCameraView(currentPos, lookDir);
+    }
 
     // Use deltaTime and m_keyMap here to move around
 

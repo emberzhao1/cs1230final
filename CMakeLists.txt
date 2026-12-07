@@ -130,6 +130,8 @@ qt6_add_resources(${PROJECT_NAME} "Resources"
         resources/shaders/crep.vert
         resources/shaders/occlusion.frag
         resources/shaders/occlusion.vert
+        resources/shaders/particle.frag
+        resources/shaders/particle.vert
 )
 
 # GLEW: this provides support for Windows (including 64-bit)

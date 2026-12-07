@@ -17,6 +17,8 @@ struct RenderData {
 
     std::vector<SceneLightData> lights;
     std::vector<RenderShapeData> shapes;
+    std::vector<SceneCameraKeyframe> cameraKeyframes;
+
 };
 
 class SceneParser {

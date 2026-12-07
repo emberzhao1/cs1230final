@@ -171,3 +171,9 @@ struct SceneNode {
     std::vector<SceneLight*> lights;
     std::vector<SceneNode*> children;
 };
+
+struct SceneCameraKeyframe {
+    glm::vec3 position;
+    glm::vec3 lookAt;
+    float time;
+};
