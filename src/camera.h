@@ -12,6 +12,20 @@
 
 class Camera {
 public:
+    // FOR CAMERA PATH
+    struct Keyframe {
+        glm::vec3 position;
+        glm::vec3 lookAt;
+        float time;
+    };
+
+    void translateCamera(std::string key, float distance);
+    void rotateYaw(float deltaX);
+    void rotatePitch(float deltaY);
+    std::vector<Keyframe> getKeyframes();
+    void setCameraView(const glm::vec3& newPos, const glm::vec3& newLook);
+    //void setKeyframes(const std::vector<SceneCameraKeyframe>& keyframes); // TODO
+
     // Returns the view matrix for the current camera settings.
     // You might also want to define another function that return the inverse of the view matrix.
     glm::mat4 getViewMatrix() const;
@@ -57,4 +71,12 @@ private:
     glm::mat4 m_projection;
     glm::mat4 VP;
     glm::mat4 inv_projection;
+
+    // FOR CAMERA PATH
+    glm::vec3 rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float angle);
+    std::vector<Keyframe> m_keyframes;
+    glm::vec4 m_look; // TODO: temporary
+    glm::vec4 m_up;
+    glm::vec4 m_pos;
+
 };

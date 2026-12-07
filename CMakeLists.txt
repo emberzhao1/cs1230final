@@ -90,6 +90,9 @@ add_executable(${PROJECT_NAME}
     src/raytracer/src/antialiasing/supersample.cpp
     src/raytracer/src/antialiasing/supersample.h
     src/debug.h
+    src/particlesystem.h src/particlesystem.cpp
+    resources/shaders/particle.frag
+    resources/shaders/particle.vert
     
 
 )
@@ -98,7 +101,8 @@ add_executable(${PROJECT_NAME}
 add_subdirectory(glm)
 
 # GLEW: this creates its library and allows you to `#include "GL/glew.h"`
-add_library(StaticGLEW STATIC glew/src/glew.c)
+add_library(StaticGLEW STATIC glew/src/glew.c
+)
 include_directories(${PROJECT_NAME} PRIVATE glew/include)
 
 # Specifies libraries to be linked (Qt components, glew, etc)

@@ -730,6 +730,9 @@ void Realtime::drawShapes(GLuint shader) {
             glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
+    // DEBUGGING
+    // std::cout << "Metadata loaded: " << m_metaData_loaded << std::endl;
+    // std::cout << "Shapes: " << metaData.shapes.size() << std::endl;
 }
 
 
