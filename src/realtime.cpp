@@ -334,6 +334,8 @@ void Realtime::finish() {
 
     glDeleteProgram(m_particleShader);
     m_particleSystem.cleanUp();
+
+    m_post.deleteGL();
     
     this->doneCurrent();
 }
@@ -418,6 +420,8 @@ void Realtime::initializeGL() {
     m_particleSystem.setAcceleration(-9.81);
     m_particleSystem.setOpacity(0.15);
 
+    m_post.initGL(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+
     glUseProgram(0);
 }
 
@@ -427,6 +431,9 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
     if (m_metaData_loaded == false) {
         return;
     }
+
+    GLint screenFBO;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &screenFBO);
 
     // DEPTH PASS(ES):
 
@@ -514,6 +521,8 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         glUniformMatrix4fv(light_mat_loc, 8, GL_FALSE, &light_matrices[0][0][0]);
 
         drawShapes(m_shader);
+        m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), vv_info.sphere_size / 6);
+        // m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount); // cindy: moved this here
 
         glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
         glUseProgram(0);
@@ -521,6 +530,7 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
 
     // CREP RENDER + BLEND
 
+        m_post.bindSceneFramebuffer(); // cindy: draw scene & rays into the HDR framebuffer
         glUseProgram(m_crep_shader);
         glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -562,6 +572,7 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
 
     // ACTUAL SHADOWS (without crep rays or depth test)
     if (!do_crep_rays && !do_depth_test) {
+        m_post.bindSceneFramebuffer(); // cindy: into HDR
         glUseProgram(m_shader);
         glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -576,10 +587,17 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         drawShapes(m_shader);
 
         glUseProgram(0);
+        // m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount);
+        m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(),m_camera.getProjectionMatrix(), vv_info.sphere_size / 6);
     }
 
     // render particles last
-    m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount);
+    // m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount);
+
+    // bloom + tone map last onto the screen
+    if (!do_depth_test) {
+        m_post.drawToScreen(screenFBO, m_toneMapMode, m_toneExposure, do_bloom, m_bloomThreshold, m_blurAmount);
+    }
 }
 
 
@@ -672,7 +690,7 @@ void Realtime::drawShapes(GLuint shader) {
 
         for (const auto& light : metaData.lights) {
 
-            lightcol.push_back(light.color);
+            lightcol.push_back(m_lightIntensity * light.color); // cindy: light intensity needed to get bright colors
             lightpos.push_back(light.pos);
             lightdir.push_back(light.dir);
             fatt.push_back(glm::vec4(light.function, 0.0f));
@@ -797,6 +815,8 @@ void Realtime::resizeGL(int w, int h) {
 
         makeCrepFBO(m_scene_texture, m_sceneFBO, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio, GL_TEXTURE9, defaultFramebufferObject(), m_scene_renderbuffer);
     }
+
+    m_post.resize(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 }
 
 void Realtime::sceneChanged() {

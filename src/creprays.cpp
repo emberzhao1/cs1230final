@@ -21,7 +21,7 @@ void makeCrepFBO(GLuint& m_occlusion_texture, GLuint& m_occlusionFBO, float m_oc
     glActiveTexture(texture_slot);
     glBindTexture(GL_TEXTURE_2D, m_occlusion_texture);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_occlusion_width, m_occlusion_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, m_occlusion_width, m_occlusion_height, 0, GL_RGBA, GL_FLOAT, nullptr);
    
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);

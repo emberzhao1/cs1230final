@@ -25,6 +25,7 @@
 #include "depth.h"
 #include "creprays.h"
 #include "particlesystem.h"
+#include "postprocess.h"
 
 struct VV {
     float cube_size;
@@ -151,7 +152,7 @@ private:
 
     // ADJUSTABLE PARAMETERS (for certain tests or smoother crep rays)
     bool do_depth_test = false;
-    bool do_crep_rays = true;
+    bool do_crep_rays = false;
 
     float m_exposure = 0.3f; // CREP RAYS VALUES -> decide for how smooth crep rays look
     float m_decay = 0.95f;
@@ -162,7 +163,7 @@ private:
     // PARTICLE STUFF
     GLuint m_particleShader;
     ParticleSystem m_particleSystem;
-    int m_sphereVertexCount;
+    int m_sphereVertexCount = 0;
     float m_totalTime = 0.0;
 
     // CAMERA PATH STUFF
@@ -170,4 +171,14 @@ private:
     glm::vec3 evalBezier(const glm::vec3 &P0, const glm::vec3 &C1, const glm::vec3 &C2, const glm::vec3 &P3, float t);
     bool m_loopCameraPath = true;
     bool m_cameraPathFinished = false;
+
+    // HDR & BLOOM STUFF
+    PostProcess m_post;
+        // adjustable parameters for hdr & bloom
+    bool do_bloom = false;
+    int m_toneMapMode = 0;          // 0 = off (clamp, like project 5), 1 = Reinhard, 2 = exposure
+    float m_toneExposure = 1.0f;    // only used by mode 2 (m_exposure is already the crep rays' value)
+    float m_lightIntensity = 1.0f;  // multiplies every light's color
+    float m_bloomThreshold = 100.0f;
+    int m_blurAmount = 10;          // even numbers
 };
