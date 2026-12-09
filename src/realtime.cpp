@@ -887,6 +887,7 @@ void Realtime::sceneChanged() {
         GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 //    }
    //     do_crep_rays = (m_crep_indx != 100);
+        m_totalTime = 0;
     update(); // asks for a PaintGL() call to occur
 }
 
@@ -1001,9 +1002,11 @@ void Realtime::timerEvent(QTimerEvent *event) {
         float duration = endTime - startTime;
         float animTime; // time in path
         // will only go until keyframes are done
-        //if (m_loopCameraPath){ animTime = startTime + std::fmod(m_totalTime, duration);}
+        //if (m_loopCameraPath){
+        animTime = startTime + std::fmod(m_totalTime, duration);
+    //}
        // else {
-            animTime = std::min(startTime + m_totalTime , endTime);// }
+            // animTime = std::min(startTime + m_totalTime , endTime);// }
         if (!m_loopCameraPath && m_totalTime >= duration){m_cameraPathFinished = true;}
 
         glm::vec3 currentPos;
