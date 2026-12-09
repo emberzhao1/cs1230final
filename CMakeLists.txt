@@ -93,6 +93,7 @@ add_executable(${PROJECT_NAME}
     src/particlesystem.h src/particlesystem.cpp
     resources/shaders/particle.frag
     resources/shaders/particle.vert
+    src/temp.cpp
     
 
 )
