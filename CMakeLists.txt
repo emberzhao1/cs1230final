@@ -91,13 +91,10 @@ add_executable(${PROJECT_NAME}
     src/raytracer/src/antialiasing/supersample.h
     src/debug.h
     src/particlesystem.h src/particlesystem.cpp
-<<<<<<< HEAD
     src/postprocess.h src/postprocess.cpp
-=======
     resources/shaders/particle.frag
     resources/shaders/particle.vert
     src/temp.cpp
->>>>>>> main
     
 
 )

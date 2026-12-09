@@ -769,59 +769,38 @@ void Realtime::drawShapes(GLuint shader) {
             }
 
             glBindVertexArray(0);
-            glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
 }
 
 
 void Realtime::resizeGL(int w, int h) {
-    // Tells OpenGL how big the screen is
-    glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+    m_devicePixelRatio = this->devicePixelRatio(); // in case the window moved to a different screen
+    int pixelW = size().width() * m_devicePixelRatio;
+    int pixelH = size().height() * m_devicePixelRatio;
+    glViewport(0, 0, pixelW, pixelH);
 
-    // Students: anything requiring OpenGL calls when the program starts should be done here
+    // update the projection for the new window shape
     m_camera.setAspectRatio(w, h);
-    size_t i = 0;
-    for (const auto& light : metaData.lights) {
-        GLuint depth_map = 0;
-
-        makeDepth(depth_map, i, m_depthmap_width, m_depthmap_height);
-
-        light_depth_maps.push_back(depth_map);
-        i++;
+    if (m_metaData_loaded) {
+        m_camera.setMatrix(metaData.cameraData);
     }
 
-    glDeleteFramebuffers(1, &m_depthFBO);
-    glDeleteFramebuffers(1, &m_occlusionFBO);
-    glDeleteFramebuffers(1, &m_sceneFBO);
-
-    glDeleteRenderbuffers(1, &m_scene_renderbuffer);
-    glDeleteRenderbuffers(1, &m_occlusion_renderbuffer);
-
-    glDeleteTextures(1, &m_occlusion_texture);
-    glDeleteTextures(1, &m_scene_texture);
-
-    glDeleteTextures(static_cast<GLsizei>(light_depth_maps.size()), light_depth_maps.data());
-    light_depth_maps.clear();
-
-    glGenFramebuffers(1, &m_depthFBO);
-    glGenFramebuffers(1, &m_occlusionFBO);
-    glGenFramebuffers(1, &m_sceneFBO);
-
-    // glGenRenderbuffers(1, &m_scene_renderbuffer);
-    // glGenRenderbuffers(1, &m_occlusion_renderbuffer);
-
-
+    // shadow maps are a fixed size, so they stay as they are
+    // only the crep framebuffers depend on the window size
     if (do_crep_rays) {
-        m_occlusion_width = (size().width() * m_devicePixelRatio) / 2;
-        m_occlusion_height = (size().height() * m_devicePixelRatio) / 2;
+        glDeleteTextures(1, &m_occlusion_texture);
+        glDeleteTextures(1, &m_scene_texture);
+        glDeleteRenderbuffers(1, &m_occlusion_renderbuffer);
+        glDeleteRenderbuffers(1, &m_scene_renderbuffer);
 
-        makeCrepFBO(m_occlusion_texture, m_occlusionFBO, m_occlusion_width, m_occlusion_height, GL_TEXTURE8, defaultFramebufferObject(), m_occlusion_renderbuffer); // makes occlusionfbo and occlusiontexture
-
-        makeCrepFBO(m_scene_texture, m_sceneFBO, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio, GL_TEXTURE9, defaultFramebufferObject(), m_scene_renderbuffer);
+        m_occlusion_width = pixelW / 2;
+        m_occlusion_height = pixelH / 2;
+        makeCrepFBO(m_occlusion_texture, m_occlusionFBO, m_occlusion_width, m_occlusion_height, GL_TEXTURE8, defaultFramebufferObject(), m_occlusion_renderbuffer);
+        makeCrepFBO(m_scene_texture, m_sceneFBO, pixelW, pixelH, GL_TEXTURE9, defaultFramebufferObject(), m_scene_renderbuffer);
     }
 
-    m_post.resize(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+    m_post.resize(pixelW, pixelH);
 }
 
 void Realtime::sceneChanged() {

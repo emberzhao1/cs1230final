@@ -152,7 +152,7 @@ private:
 
     // ADJUSTABLE PARAMETERS (for certain tests or smoother crep rays)
     bool do_depth_test = false;
-    bool do_crep_rays = false;
+    bool do_crep_rays = true;
 
     float m_exposure = 0.3f; // CREP RAYS VALUES -> decide for how smooth crep rays look
     float m_decay = 0.95f;
@@ -173,12 +173,12 @@ private:
     bool m_cameraPathFinished = false;
 
     // HDR & BLOOM STUFF
-    PostProcess m_post;
-        // adjustable parameters for hdr & bloom
-    bool do_bloom = false;
-    int m_toneMapMode = 0;          // 0 = off (clamp, like project 5), 1 = Reinhard, 2 = exposure
-    float m_toneExposure = 1.0f;    // only used by mode 2 (m_exposure is already the crep rays' value)
-    float m_lightIntensity = 1.0f;  // multiplies every light's color
-    float m_bloomThreshold = 100.0f;
-    int m_blurAmount = 10;          // even numbers
+    PostProcess m_post; // offscreen float framebuffer + bloom + tone mapping
+    // adjustable parameters for hdr & bloom
+    bool do_bloom = true;
+    int m_toneMapMode = 2;          // 0 = off (clamp, like project 5), 1 = Reinhard, 2 = exposure
+    float m_toneExposure = 1.0f;    // only used by mode 2 (m_exposure is the crep rays' value)
+    float m_lightIntensity = 1.5f;  // multiplies every light's color so lights can go above 1
+    float m_bloomThreshold = 1.0f;  // how bright a pixel has to be to glow (~1.5 with crep on)
+    int m_blurAmount = 10;          // blur passes, keep even (half horizontal, half vertical)
 };
