@@ -47,26 +47,26 @@ glm::vec3 Realtime::evalBezier(const glm::vec3 &P0, const glm::vec3 &C1, const g
 }
 
 glm::mat4 Realtime::rodrigues(float theta, glm::vec3 axis) {
-    
+
     float omc = 1.0f - std::cos(theta);
     float c = std::cos(theta);
     float s = std::sin(theta);
     float xy = axis[0] * axis[1];
     float xz = axis[0] * axis[2];
     float yz = axis[1] * axis[2];
-    
+
     return glm::mat4(
-        c + (axis[0] * axis[0]) * omc, 
-        xy * omc + axis[2] * s, 
+        c + (axis[0] * axis[0]) * omc,
+        xy * omc + axis[2] * s,
         xz * omc - axis[1] * s,
         0.0f,
 
-        xy * omc - (axis[2] * s), 
-        c + (axis[1] * axis[1]) * omc, 
+        xy * omc - (axis[2] * s),
+        c + (axis[1] * axis[1]) * omc,
         yz * omc + axis[0] * s,
         0.0f,
 
-        xz * omc + axis[1] * s, 
+        xz * omc + axis[1] * s,
         yz * omc - axis[0] * s,
         c + (axis[2] * axis[2]) * omc,
         0.0f,
@@ -224,11 +224,12 @@ void Realtime::tesselation() {
 
                 vbo_vao(shape_info, vbo_sphere, vao_sphere);
                 vv_info.sphere_size = shape_info.size();
+                m_sphereVertexCount = vv_info.sphere_size / 6;
 
                 fill_sphere = false;
             }
         }
-        
+
         if (!fill_cube && !fill_cone && !fill_cyl && !fill_sphere) {
             return;
         }
@@ -334,7 +335,6 @@ void Realtime::finish() {
 
     glDeleteProgram(m_particleShader);
     m_particleSystem.cleanUp();
-
     m_post.deleteGL();
     
     this->doneCurrent();
@@ -370,7 +370,7 @@ void Realtime::initializeGL() {
     m_depth_shader = ShaderLoader::createShaderProgram(":/resources/shaders/depth.vert", ":/resources/shaders/depth.frag");
 
     m_render_depth_shader = ShaderLoader::createShaderProgram(":/resources/shaders/render_depth.vert", ":/resources/shaders/render_depth.frag");
-    
+
     m_occlusion_shader = ShaderLoader::createShaderProgram(":/resources/shaders/occlusion.vert", ":/resources/shaders/occlusion.frag");
 
     m_crep_shader = ShaderLoader::createShaderProgram(":/resources/shaders/crep.vert", ":/resources/shaders/crep.frag");
@@ -385,7 +385,7 @@ void Realtime::initializeGL() {
 
     // FULL SCREEN QUAD FOR DEPTH TEST AND CREP RAYS
     if (do_depth_test || do_crep_rays) {
-        std::vector<GLfloat> fullscreen_quad_data = 
+        std::vector<GLfloat> fullscreen_quad_data =
         { //     POSITIONS    //
             -1.0f,  1.0f, 0.0f,
             0.0f, 1.0f,
@@ -416,9 +416,9 @@ void Realtime::initializeGL() {
         glBindVertexArray(0);
     }
     // Initialize particle settings
-    m_particleSystem.setInitialVelocity(0.5f);
-    m_particleSystem.setAcceleration(-9.81);
-    m_particleSystem.setOpacity(0.15);
+    // m_particleSystem.setInitialVelocity(0.5f);
+    // m_particleSystem.setAcceleration(-9.81);
+    // m_particleSystem.setOpacity(0.15);
 
     m_post.initGL(size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
 
@@ -436,7 +436,7 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &screenFBO);
 
     // DEPTH PASS(ES):
-
+    glDisable(GL_BLEND);
     glUseProgram(m_depth_shader);
     int i = 0;
     for (GLuint single_map : light_depth_maps) {
@@ -452,41 +452,17 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         uniform_mat("lightSpaceMatrix", light_matrices[i], m_depth_shader);
 
         drawDepthShapes(light_matrices[i], m_depth_shader);
-        glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject()); 
+        glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
         i++;
     }
     glUseProgram(0);
-
-
-    // RENDERING DEPTH FOR 1 LIGHT ONLY (TEST CASE) (TO SEE DEPTH SCENE)
-
-    if (do_depth_test) {
-        glUseProgram(m_render_depth_shader);
-        glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // draw quad
-
-        glBindVertexArray(m_fullscreen_vao);
-        
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, light_depth_maps[0]);
-
-        GLint shadow_loc = glGetUniformLocation(m_render_depth_shader, "shadows");
-        glUniform1i(shadow_loc, 0);
-
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glBindVertexArray(0);
-
-        glUseProgram(0);
-    } 
 
     // OCCLUSION MASK PASS -> use 2nd fbo (m_occlusionFBO)
 
     if (do_crep_rays) {
         glUseProgram(m_occlusion_shader);
         glBindFramebuffer(GL_FRAMEBUFFER, m_occlusionFBO);
-        // glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject()); -> FOR RENDERING OCCLUSION MASK ONLY (DEBUG PURPOSES)
+        // glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject()); // -> FOR RENDERING OCCLUSION MASK ONLY (DEBUG PURPOSES)
         glViewport(0, 0, m_occlusion_width, m_occlusion_height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -511,6 +487,9 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         glUseProgram(m_shader);
         glBindFramebuffer(GL_FRAMEBUFFER, m_sceneFBO);
         glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+        glEnable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+        // glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         GLint shadow_slots[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -518,25 +497,45 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         glUniform1iv(shadow_loc, 8, shadow_slots);
 
         GLint light_mat_loc = glGetUniformLocation(m_shader, "lightMatrices");
-        glUniformMatrix4fv(light_mat_loc, 8, GL_FALSE, &light_matrices[0][0][0]);
 
+        GLsizei matrixCount = static_cast<GLsizei>(
+            std::min(light_matrices.size(), size_t(8))
+            );
+
+        if (matrixCount > 0) {
+            glUniformMatrix4fv(
+                light_mat_loc,
+                matrixCount,
+                GL_FALSE,
+                &light_matrices[0][0][0]
+                );
+        }
         drawShapes(m_shader);
         m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), vv_info.sphere_size / 6);
         // m_particleSystem.renderParticles(m_particleShader, vao_sphere, m_camera.getViewMatrix(), m_camera.getProjectionMatrix(), m_sphereVertexCount); // cindy: moved this here
 
         glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
         glUseProgram(0);
-    
+        glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
+        glViewport(0, 0,
+                   size().width() * m_devicePixelRatio,
+                   size().height() * m_devicePixelRatio);
 
     // CREP RENDER + BLEND
 
-        m_post.bindSceneFramebuffer(); // cindy: draw scene & rays into the HDR framebuffer
+        glDisable(GL_BLEND);
+        glDisable(GL_DEPTH_TEST);
+
+        m_post.bindSceneFramebuffer(); // draw scene & rays into the HDR framebuffer
+
+
         glUseProgram(m_crep_shader);
         glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+        // glClearColor(0.0f, 0.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glBindVertexArray(m_fullscreen_vao);
-        
+
         glActiveTexture(GL_TEXTURE8);
         glBindTexture(GL_TEXTURE_2D, m_occlusion_texture);
 
@@ -567,16 +566,24 @@ void Realtime::paintGL() { // multiple passes: depth passes for depth maps -> si
         glBindVertexArray(0);
 
         glUseProgram(0);
-    }
+        glEnable(GL_DEPTH_TEST);
+     }
 
 
     // ACTUAL SHADOWS (without crep rays or depth test)
     if (!do_crep_rays && !do_depth_test) {
-        m_post.bindSceneFramebuffer(); // cindy: into HDR
-        glUseProgram(m_shader);
+        m_post.bindSceneFramebuffer(); //  into HDR
+
+        // Explicitly restore the default framebuffer and rendering state
+
         glViewport(0, 0, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio);
+        glEnable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        glDepthMask(GL_TRUE);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        
+        glUseProgram(m_shader);
+
         GLint shadow_slots[8] = {0, 1, 2, 3, 4, 5, 6, 7};
         GLint shadow_loc = glGetUniformLocation(m_shader, "shadowmap");
         glUniform1iv(shadow_loc, 8, shadow_slots);
@@ -717,9 +724,16 @@ void Realtime::drawShapes(GLuint shader) {
         uniform_vec4("attenuation", fatt, shader);
         uniform_vecf("penumbra", penumbras, shader);
         uniform_vecf("angle", angles, shader);
-        
+
         GLint light_loc = glGetUniformLocation(shader, "light_count");
         glUniform1i(light_loc, (int)metaData.lights.size());
+
+        size_t i = 0;
+        for (GLuint single_map : light_depth_maps) {
+            glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
+            glBindTexture(GL_TEXTURE_2D, single_map);
+            i++;
+        }
 
         for (const auto& shape : metaData.shapes) {
             uniform_vec("ambient", shape.primitive.material.cAmbient, shader);
@@ -730,13 +744,6 @@ void Realtime::drawShapes(GLuint shader) {
 
             glm::mat4 MVP_with_model = m_camera.getVP() * shape.ctm;
             uniform_mat("MVP", MVP_with_model, shader);
-
-            size_t i = 0;
-            for (GLuint single_map : light_depth_maps) {
-                glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
-                glBindTexture(GL_TEXTURE_2D, single_map);
-                i++;
-            }
 
             switch (shape.primitive.type) {
                 case PrimitiveType::PRIMITIVE_CUBE: {
@@ -765,9 +772,6 @@ void Realtime::drawShapes(GLuint shader) {
             glBindTexture(GL_TEXTURE_2D, 0);
         }
     }
-    // DEBUGGING
-    // std::cout << "Metadata loaded: " << m_metaData_loaded << std::endl;
-    // std::cout << "Shapes: " << metaData.shapes.size() << std::endl;
 }
 
 
@@ -777,6 +781,15 @@ void Realtime::resizeGL(int w, int h) {
 
     // Students: anything requiring OpenGL calls when the program starts should be done here
     m_camera.setAspectRatio(w, h);
+    size_t i = 0;
+    for (const auto& light : metaData.lights) {
+        GLuint depth_map = 0;
+
+        makeDepth(depth_map, i, m_depthmap_width, m_depthmap_height);
+
+        light_depth_maps.push_back(depth_map);
+        i++;
+    }
 
     glDeleteFramebuffers(1, &m_depthFBO);
     glDeleteFramebuffers(1, &m_occlusionFBO);
@@ -795,17 +808,9 @@ void Realtime::resizeGL(int w, int h) {
     glGenFramebuffers(1, &m_occlusionFBO);
     glGenFramebuffers(1, &m_sceneFBO);
 
-    glGenRenderbuffers(1, &m_scene_renderbuffer);
-    glGenRenderbuffers(1, &m_occlusion_renderbuffer);
+    // glGenRenderbuffers(1, &m_scene_renderbuffer);
+    // glGenRenderbuffers(1, &m_occlusion_renderbuffer);
 
-    size_t i = 0;
-    for (const auto& light : metaData.lights) {
-        GLuint depth_map = 0;
-
-        makeDepth(depth_map, i, m_depthmap_width, m_depthmap_height);
-        
-        light_depth_maps.push_back(depth_map);
-    }
 
     if (do_crep_rays) {
         m_occlusion_width = (size().width() * m_devicePixelRatio) / 2;
@@ -826,7 +831,7 @@ void Realtime::sceneChanged() {
     m_camera = Camera();
     m_camera.setAspectRatio(width(), height());
     delete_v(vbo_obj, vao_obj);
-    
+
     if (settings.sceneFilePath.ends_with(".obj")) { // OBJ STUFF
         SceneCameraData fake_obj_data = {glm::vec4(0.0f, 1.0f, -5.0f, 1.0f), glm::vec4(1.0f, 0.0f, 0.0f, 0.0f), glm::vec4(0.0f, 1.0f, 0.0f, 0.0f), glm::radians(30.0f), 0.0f, 0.0f};
         metaData.cameraData = fake_obj_data;
@@ -859,7 +864,7 @@ void Realtime::sceneChanged() {
         GLuint depth_map = 0;
 
         makeDepth(depth_map, i, m_depthmap_width, m_depthmap_height);
-        
+
         light_depth_maps.push_back(depth_map);
         light_matrices.push_back(calculateLightMatrix(light, m_camera));
 
@@ -877,19 +882,32 @@ void Realtime::sceneChanged() {
 
         i++;
     }
+    // CREP RAYS ARE HARD CODED IN INSTEAD OF THROUGH JSON FILE - EMBER
+    if (!metaData.lights.empty() && m_crep_indx == 100) {
+        m_crep_indx = 0;
+        m_crep_pos = metaData.lights[0].pos;
+        if (metaData.lights[0].type == LightType::LIGHT_DIRECTIONAL) {
+            glm::vec3 new_pos = glm::vec3( 0.0f, 0.0f,  0.0f) -5.0f * glm::normalize(glm::vec3(metaData.lights[0].dir));
+            m_crep_pos = glm::vec4(new_pos, 1.0f);
+        }
+    }
 
     glDeleteTextures(1, &m_occlusion_texture);
     glDeleteTextures(1, &m_scene_texture);
+    glDeleteRenderbuffers(1, &m_occlusion_renderbuffer);
+    glDeleteRenderbuffers(1, &m_scene_renderbuffer);
 
-    if (m_crep_indx != 100) {
+    // SINCE CREP RAYS ARE HARD CODED IN IF STATEMENT IS LEFT OUT - EMBER
+//    if (m_crep_indx != 100) {
         m_occlusion_width = (size().width() * m_devicePixelRatio) / 2;
         m_occlusion_height = (size().height() * m_devicePixelRatio) / 2;
 
         makeCrepFBO(m_occlusion_texture, m_occlusionFBO, m_occlusion_width, m_occlusion_height, GL_TEXTURE8, defaultFramebufferObject(), m_occlusion_renderbuffer); // makes occlusionfbo and occlusiontexture
 
         makeCrepFBO(m_scene_texture, m_sceneFBO, size().width() * m_devicePixelRatio, size().height() * m_devicePixelRatio, GL_TEXTURE9, defaultFramebufferObject(), m_scene_renderbuffer); // makes scenefbo and scenetexture
-    }
-
+        GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+//    }
+   //     do_crep_rays = (m_crep_indx != 100);
     update(); // asks for a PaintGL() call to occur
 }
 
@@ -959,13 +977,15 @@ void Realtime::mouseMoveEvent(QMouseEvent *event) {
 
             metaData.cameraData.up = rodrigues(-deltaY * sensitivity, cross) * metaData.cameraData.up;
             metaData.cameraData.look = rodrigues(-deltaY * sensitivity, cross) * metaData.cameraData.look;
-            
+
             m_camera.setMatrix(metaData.cameraData);
         }
 
         update(); // asks for a PaintGL() call to occur
     }
 }
+
+// POTENTIAL FUTURE ADD IN (i have it working in my proj 6 but haven't moved it over here yet bc i think it's unneccessary)
 void Realtime::setCameraPathLooping(bool loop) {
     m_loopCameraPath = loop;
 
@@ -977,6 +997,8 @@ void Realtime::setCameraPathLooping(bool loop) {
 void Realtime::timerEvent(QTimerEvent *event) {
     int elapsedms   = m_elapsedTimer.elapsed();
     float deltaTime = elapsedms * 0.001f;
+    m_totalTime += deltaTime;
+
     // Particle drip spawning implementation
     static float dripTimer = 0.0f;
     dripTimer += deltaTime;
@@ -999,8 +1021,10 @@ void Realtime::timerEvent(QTimerEvent *event) {
         float endTime = keyframes.back().time;
         float duration = endTime - startTime;
         float animTime; // time in path
-        if (m_loopCameraPath){ animTime = startTime + std::fmod(m_totalTime, duration);}
-        else { animTime = std::min(startTime + m_totalTime , endTime); }
+        // will only go until keyframes are done
+        //if (m_loopCameraPath){ animTime = startTime + std::fmod(m_totalTime, duration);}
+       // else {
+            animTime = std::min(startTime + m_totalTime , endTime);// }
         if (!m_loopCameraPath && m_totalTime >= duration){m_cameraPathFinished = true;}
 
         glm::vec3 currentPos;

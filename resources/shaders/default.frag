@@ -70,7 +70,7 @@ void main() {
 
         if (light_type[i] == 2.0) {
             // spotlight
-           float x = acos(clamp(dot(normalize(lightdir[i]), -light_dir), -1.0, 1.0)); 
+           float x = acos(clamp(dot(normalize(lightdir[i]), -light_dir), -1.0, 1.0));
            // in radians
             if (x > angle[i]) {
                 light_intensity = vec4(0.0);
@@ -93,9 +93,9 @@ void main() {
         vec2 texSize = 1.0 / textureSize(shadowmap[i], 0);
         for(int x = -1; x <= 1; ++x) {
             for(int y = -1; y <= 1; ++y) {
-                float pcfDepth = texture(shadowmap[i],light_coor.xy + vec2(x, y) * texSize).r; 
-                shadow += curDepth - bias > pcfDepth ? 1.0 : 0.0;        
-            }    
+                float pcfDepth = texture(shadowmap[i],light_coor.xy + vec2(x, y) * texSize).r;
+                shadow += curDepth - bias > pcfDepth ? 1.0 : 0.0;
+            }
         }
 
         shadow /= 9.0;

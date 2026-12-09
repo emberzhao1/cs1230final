@@ -173,23 +173,6 @@ void ParticleSystem::renderParticles(GLuint particleShader, GLuint sphereVAO, co
     // draw all active droplets
     glDrawArraysInstanced(GL_TRIANGLES, 0, sphereVertexCount, static_cast<GLsizei>(instanceMatrices.size()));
 
-    // OLD ITERATIVE APPROACH
-    // // for constant sizes
-    // glm::mat4 S = scale(glm::vec3(0.01f, 0.1f, 0.01f));
-
-    // for (Droplet& droplet: m_droplets){
-    //     if (!droplet.active){
-    //         continue;
-    //     }
-    //     glm::mat4 T = translate(droplet.position);
-    //     // create a model matrix M = T * S
-    //     glm::mat4 model = T * S;
-    //     // send model matrix to shader
-    //     glUniformMatrix4fv(modelLoc, 1, GL_FALSE, &model[0][0]);
-    //     // draw droplet
-    //     glDrawArrays(GL_TRIANGLES, 0, sphereVertexCount);
-    // }
-
     // clean up openGL state
     glBindVertexArray(0);
     glUseProgram(0);

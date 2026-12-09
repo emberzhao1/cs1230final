@@ -46,6 +46,7 @@ void main() {
 
     color *= exposure;
     FragColor = vec4((scene_color.xyz + color.xyz), 1.0);
+    // FragColor = vec4(scene_color.rgb, 1.0);
 }
 
 

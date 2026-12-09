@@ -208,5 +208,8 @@ glm::vec3 Camera::rotateVector(const glm::vec3 &v, const glm::vec3 &axis, float 
 void Camera::setCameraView(const glm::vec3& newPos, const glm::vec3& newLook){
     m_pos = glm::vec4(newPos, 1.0f);
     m_look = glm::vec4(glm::normalize(newLook), 0.0f);
-    calcViewMatrix(m_look, m_up, m_pos);
+    viewMatrix = calcViewMatrix(m_look, m_up, m_pos);
+    invViewMatrix = glm::inverse(viewMatrix);
+
+    VP = m_projection * viewMatrix;
 }
