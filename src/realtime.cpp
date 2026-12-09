@@ -917,6 +917,19 @@ void Realtime::settingsChanged() {
 
 void Realtime::keyPressEvent(QKeyEvent *event) {
     m_keyMap[Qt::Key(event->key())] = true;
+
+    // cindy: demo toggles for the video
+    // B = bloom on/off, T = tone mapping off (clamp) <-> exposure
+    if (!event->isAutoRepeat()) {
+        if (event->key() == Qt::Key_B) {
+            do_bloom = !do_bloom;
+            std::cout << "bloom " << (do_bloom ? "on" : "off") << std::endl;
+        }
+        if (event->key() == Qt::Key_T) {
+            m_toneMapMode = (m_toneMapMode == 0) ? 2 : 0;
+            std::cout << "tone map mode " << m_toneMapMode << std::endl;
+        }
+    }
 }
 
 void Realtime::keyReleaseEvent(QKeyEvent *event) {
