@@ -5,9 +5,16 @@ in vec4 world_spa_pos;
 
 out vec4 fragColor;
 
+uniform float ka;
+uniform float kd;
+uniform float ks;
 
 uniform vec4 cam_poss;
 
+uniform float shiny;
+uniform vec4 ambient;
+uniform vec4 diffuse;
+uniform vec4 specular;
 
 uniform vec4 light_color[8];
 uniform float light_type[8];
@@ -21,24 +28,15 @@ uniform int light_count;
 uniform sampler2D shadowmap[8];
 uniform mat4 lightMatrices[8];
 
-
-// OBJ STUFF
-in vec2 uv_coor;
-in vec3 ambient_obj;
-in vec3 diffuse_obj;
-in vec3 specular_obj;
-in float shiny_obj;
-in float yes_texture_obj;
  
 void main() {
     // Remember that you need to renormalize vectors here if you want them to be normalized
 
     vec4 w_norm = normalize(world_spa_norm);
 
-    // OBJ STUFF
-    vec4 illumination = vec4(ambient_obj, 1.0);
-    vec4 diffuse_term = vec4(diffuse_obj, 1.0);
-    vec4 specular_term = vec4(specular_obj, 1.0);
+    vec4 illumination = ka * ambient;
+    vec4 diffuse_term = kd * diffuse;
+    vec4 specular_term = ks * specular;
     vec4 cam_dir = normalize(cam_poss - world_spa_pos);
 
     for (int i = 0; i < light_count; ++i) {
@@ -52,10 +50,10 @@ void main() {
         vec4 diffuse_comp = vec4(diffuse_term * clamp(dot(w_norm, light_dir), 0, 1));
 
         vec4 specular_comp;
-        if (shiny_obj == 0.0) {
+        if (shiny == 0.0) {
             specular_comp = vec4(0.0, 0.0, 0.0, 0.0);
         } else {
-            specular_comp = vec4(specular_term * pow(clamp(dot(reflect(-light_dir, w_norm), cam_dir), 0, 1), shiny_obj));
+            specular_comp = vec4(specular_term * pow(clamp(dot(reflect(-light_dir, w_norm), cam_dir), 0, 1), shiny));
         }
 
         float fatt = 0.0;

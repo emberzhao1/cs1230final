@@ -90,8 +90,6 @@ private:
     GLuint vao_obj = 0;
     GLuint vbo_obj = 0;
     void obj_prep();
-    void obj_shape_data_make(std::vector<GLfloat>& shape_info, std::vector<glm::vec3>& vertices, std::vector<glm::vec2>& uv_coors, glm::vec3 normal, int vert_indx, int uv_indx, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess, bool texture);
-    void obj_vbo_vao(std::vector<GLfloat> shape_info, GLuint& m_vbo, GLuint& m_vao);
 
     // glm::mat4 m_model = glm::mat4(1);
     std::vector<GLfloat> shape_info;
@@ -154,7 +152,7 @@ private:
 
     // ADJUSTABLE PARAMETERS (for certain tests or smoother crep rays)
     bool do_depth_test = false;
-    bool do_crep_rays = false;
+    bool do_crep_rays = true;
 
     float m_exposure = 0.3f; // CREP RAYS VALUES -> decide for how smooth crep rays look
     float m_decay = 0.95f;

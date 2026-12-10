@@ -76,78 +76,6 @@ glm::mat4 Realtime::rodrigues(float theta, glm::vec3 axis) {
 }
 
 
-void Realtime::obj_shape_data_make(std::vector<GLfloat>& shape_info, std::vector<glm::vec3>& vertices, std::vector<glm::vec2>& uv_coors, glm::vec3 normal, int vert_indx, int uv_indx, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess, bool texture) {
-    shape_info.push_back(vertices.at(vert_indx).x);
-    shape_info.push_back(vertices.at(vert_indx).y);
-    shape_info.push_back(vertices.at(vert_indx).z);
-    shape_info.push_back(normal.x);
-    shape_info.push_back(normal.y);
-    shape_info.push_back(normal.z);
-
-    bool yes_texture = texture;
-
-    if (uv_indx == -1) {
-        shape_info.push_back(0.0f); // if no texture, pushback 0 -> prob not ideal, fix later
-        shape_info.push_back(0.0f);
-        yes_texture = false;
-    } else {
-        shape_info.push_back(uv_coors.at(uv_indx).x); // UV'S FOR TEXTURES
-        shape_info.push_back(uv_coors.at(uv_indx).y);
-    }
-
-    shape_info.push_back(ambient[0]); // LIGHTING INFO
-    shape_info.push_back(ambient[1]);
-    shape_info.push_back(ambient[2]);
-
-    shape_info.push_back(diffuse[0]);
-    shape_info.push_back(diffuse[1]);
-    shape_info.push_back(diffuse[2]);
-
-    shape_info.push_back(specular[0]);
-    shape_info.push_back(specular[1]);
-    shape_info.push_back(specular[2]);
-
-    shape_info.push_back(shininess);
-    if (yes_texture) {
-        shape_info.push_back(1.0f);
-    } else {
-        shape_info.push_back(0.0f);
-    }
-
-}
-
-void Realtime::obj_vbo_vao(std::vector<GLfloat> shape_info, GLuint& m_vbo, GLuint& m_vao) {
-    glGenBuffers(1, &m_vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * shape_info.size(), shape_info.data(), GL_STATIC_DRAW);
-    
-    glGenVertexArrays(1, &m_vao);
-    glBindVertexArray(m_vao);
-
-    glEnableVertexAttribArray(0); //vert
-    glEnableVertexAttribArray(1); //norm
-    glEnableVertexAttribArray(2); //uv
-    glEnableVertexAttribArray(3); //ambient
-    glEnableVertexAttribArray(4); //diffuse
-    glEnableVertexAttribArray(5); //specular
-    glEnableVertexAttribArray(6); //shiny
-    glEnableVertexAttribArray(7); //bool on do texture
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(0));
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(3 * sizeof(GLfloat)));
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(6 * sizeof(GLfloat)));
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(8 * sizeof(GLfloat)));
-    glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(11 * sizeof(GLfloat)));
-    glVertexAttribPointer(5, 3, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(14 * sizeof(GLfloat)));
-    glVertexAttribPointer(6, 1, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(17 * sizeof(GLfloat)));
-    glVertexAttribPointer(7, 1, GL_FLOAT, GL_FALSE, 19 * sizeof(GLfloat), reinterpret_cast<void*>(18 * sizeof(GLfloat)));
-
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-}
-
-
 void Realtime::vbo_vao(std::vector<GLfloat> shape_info, GLuint& m_vbo, GLuint& m_vao) {
     glGenBuffers(1, &m_vbo);
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
@@ -190,66 +118,45 @@ void Realtime::obj_prep() {
 
     shape_info.clear();
 
-    std::vector<tinyobj::material_t> material_attrib = objreader->GetMaterials(); // GET MATERIALS !!!
-
     std::vector<glm::vec3> vertices;
-    std::vector<glm::vec2> uv_coors;
 
     for (int i = 0; i < obj_attrib.vertices.size(); i += 3) {
         vertices.emplace_back(obj_attrib.vertices[i], obj_attrib.vertices[i+1], obj_attrib.vertices[i+2]);
     }
 
-    for (int j = 0; j < obj_attrib.texcoords.size(); j += 2) {
-        uv_coors.emplace_back(obj_attrib.texcoords[j], obj_attrib.texcoords[j+1]);
-    }
-
     for (auto shape : objreader->GetShapes()) {
         for (int i = 0; i < shape.mesh.indices.size(); i += 3) {
+            int indx1 = shape.mesh.indices[i].vertex_index;
+            int indx2 = shape.mesh.indices[i+1].vertex_index;
+            int indx3 = shape.mesh.indices[i+2].vertex_index;
 
-            int material_indx = shape.mesh.material_ids[i / 3]; // materials are per-face
+            glm::vec3 normal = glm::normalize(glm::cross((vertices.at(indx2) - vertices.at(indx1)), vertices.at(indx3) - vertices.at(indx1)));
 
-            glm::vec3 ambient_obj(1.0f, 0.0f, 0.0f);
-            glm::vec3 diffuse_obj(1.0f, 0.0f, 0.0f);
-            glm::vec3 specular_obj(0.0f);
-            float shininess = 1.0f;
+            shape_info.push_back(vertices.at(indx1).x);
+            shape_info.push_back(vertices.at(indx1).y);
+            shape_info.push_back(vertices.at(indx1).z);
+            shape_info.push_back(normal.x);
+            shape_info.push_back(normal.y);
+            shape_info.push_back(normal.z);
 
-            bool should_do_texture = false;
+            shape_info.push_back(vertices.at(indx2).x);
+            shape_info.push_back(vertices.at(indx2).y);
+            shape_info.push_back(vertices.at(indx2).z);
+            shape_info.push_back(normal.x);
+            shape_info.push_back(normal.y);
+            shape_info.push_back(normal.z);
 
-            if (material_indx >= 0 && material_indx < static_cast<int>(material_attrib.size())) {
-                should_do_texture = !material_attrib[material_indx].diffuse_texname.empty();
-
-                ambient_obj = glm::vec3(material_attrib[material_indx].ambient[0], material_attrib[material_indx].ambient[1], material_attrib[material_indx].ambient[2]);
-                diffuse_obj = glm::vec3(material_attrib[material_indx].diffuse[0], material_attrib[material_indx].diffuse[1], material_attrib[material_indx].diffuse[2]);
-                specular_obj = glm::vec3(material_attrib[material_indx].specular[0], material_attrib[material_indx].specular[1], material_attrib[material_indx].specular[2]);
-
-                shininess = material_attrib[material_indx].shininess;
-            }
-
-            int vert_indx1 = shape.mesh.indices[i].vertex_index; // first vertex
-            int vert_indx2 = shape.mesh.indices[i+1].vertex_index; // second vertex
-            int vert_indx3 = shape.mesh.indices[i+2].vertex_index; // third vertex
-
-            int uv_indx1 = shape.mesh.indices[i].texcoord_index; // uv indx
-            int uv_indx2 = shape.mesh.indices[i+1].texcoord_index;
-            int uv_indx3 = shape.mesh.indices[i+2].texcoord_index;
-
-
-            glm::vec3 normal = glm::normalize(glm::cross((vertices.at(vert_indx2) - vertices.at(vert_indx1)), vertices.at(vert_indx3) - vertices.at(vert_indx1)));
-
-            // first vertex
-            obj_shape_data_make(shape_info, vertices, uv_coors, normal, vert_indx1, uv_indx1, ambient_obj, diffuse_obj, specular_obj, shininess, should_do_texture);
-
-            
-            // next vertex
-            obj_shape_data_make(shape_info, vertices, uv_coors, normal, vert_indx2, uv_indx2, ambient_obj, diffuse_obj, specular_obj, shininess, should_do_texture);
-
-            // third vertex
-            obj_shape_data_make(shape_info, vertices, uv_coors, normal, vert_indx3, uv_indx3, ambient_obj, diffuse_obj, specular_obj, shininess, should_do_texture);
+            shape_info.push_back(vertices.at(indx3).x);
+            shape_info.push_back(vertices.at(indx3).y);
+            shape_info.push_back(vertices.at(indx3).z);
+            shape_info.push_back(normal.x);
+            shape_info.push_back(normal.y);
+            shape_info.push_back(normal.z);
         }
     }
 
     delete_v(vbo_obj, vao_obj);
-    obj_vbo_vao(shape_info, vbo_obj, vao_obj);
+    vbo_vao(shape_info, vbo_obj, vao_obj);
     vv_info.obj_size = shape_info.size();
 }
 
@@ -744,9 +651,9 @@ void Realtime::drawShapes(GLuint shader) {
     uniform_vec("cam_poss", cam_pos, shader);
 
     if (vao_obj != 0) { // FOR OBJ SCENE
-        // uniform_float("ka", 0.2f, shader);
-        // uniform_float("ks", 0.5f, shader);
-        // uniform_float("kd", 0.5f, shader);
+        uniform_float("ka", 0.2f, shader);
+        uniform_float("ks", 0.5f, shader);
+        uniform_float("kd", 0.5f, shader);
 
         uniform_vecf("light_type", { 1.0f }, shader);
 
@@ -760,19 +667,17 @@ void Realtime::drawShapes(GLuint shader) {
         GLint light_loc = glGetUniformLocation(shader, "light_count");
         glUniform1i(light_loc, 1);
 
-        // SEND IN THE HARDCODED LIGHTS HERE ^^
-
-        // uniform_vec("ambient", glm::vec4(0.5f, 0.5f, 0.5f, 0.0f), shader);
-        // uniform_vec("diffuse", glm::vec4(1.0f, 1.0f, 1.0f, 0.0f), shader);
-        // uniform_vec("specular", glm::vec4(1.0f, 1.0f, 1.0f, 0.0f), shader);
-        // uniform_float("shiny", 15.0f, shader);
+        uniform_vec("ambient", glm::vec4(0.5f, 0.5f, 0.5f, 0.0f), shader);
+        uniform_vec("diffuse", glm::vec4(1.0f, 1.0f, 1.0f, 0.0f), shader);
+        uniform_vec("specular", glm::vec4(1.0f, 1.0f, 1.0f, 0.0f), shader);
+        uniform_float("shiny", 15.0f, shader);
         uniform_mat("m_model", glm::mat4(1.0f), shader);
 
         uniform_mat("MVP", m_camera.getVP(), shader); // ctm is just (1,1,1,0)
         // just MVP cause for obj there's no ctm aka model
 
         glBindVertexArray(vao_obj);
-        glDrawArrays(GL_TRIANGLES, 0, vv_info.obj_size / 19);
+        glDrawArrays(GL_TRIANGLES, 0, vv_info.obj_size / 6);
 
         glBindVertexArray(0);
 
@@ -907,26 +812,10 @@ void Realtime::sceneChanged() {
     delete_v(vbo_obj, vao_obj);
 
     if (settings.sceneFilePath.ends_with(".obj")) { // OBJ STUFF
-         SceneCameraData fake_obj_data = {glm::vec4(45.60, 13.9, -25.12, 1.0f), glm::vec4(1.0f, 0.0f, 0.0f, 0.0f), glm::vec4(0.0f, 1.0f, 0.0f, 0.0f), glm::radians(30.0f), 0.0f, 0.0f};
+        SceneCameraData fake_obj_data = {glm::vec4(0.0f, 1.0f, -5.0f, 1.0f), glm::vec4(1.0f, 0.0f, 0.0f, 0.0f), glm::vec4(0.0f, 1.0f, 0.0f, 0.0f), glm::radians(30.0f), 0.0f, 0.0f};
         metaData.cameraData = fake_obj_data;
         m_metaData_loaded = true;
         m_camera.setMatrix(fake_obj_data);
-        metaData.lights = std::vector<SceneLightData>{{0, LightType::LIGHT_DIRECTIONAL, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.5f, 0.5f, 0.5f), glm::vec4(0.0f, 0.0f, 0.0f, 0.0f), glm::vec4(1.0f, -4.0f, 1.0f, 0.0f), 0.0f, 0.0f, 0.0f, 0.0f},
-        {1, LightType::LIGHT_SPOT, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.5f, 0.0f, 0.0f), glm::vec4(67.8f, 17.2f, 17.6f, 1.0f), glm::vec4(0.0f, -1.0f, 0.0f, 0.0f), 0.349f, 0.698f, 0.0f, 0.0f}
-    
-    
-    
-    
-    
-    
-    }; // HARDCODE LIGHTS HERE
-
-        Sphere* sphere = new Sphere(); // SPHERE FOR PARTICLE SYSTEM
-        shape_info = sphere->updateParams(m_p1, m_p2);
-
-        vbo_vao(shape_info, vbo_sphere, vao_sphere);
-        vv_info.sphere_size = shape_info.size();
-
         obj_prep();
     } else {
 
