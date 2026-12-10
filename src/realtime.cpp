@@ -912,7 +912,7 @@ void Realtime::sceneChanged() {
         m_metaData_loaded = true;
         m_camera.setMatrix(fake_obj_data);
         metaData.lights = std::vector<SceneLightData>{{0, LightType::LIGHT_DIRECTIONAL, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.5f, 0.5f, 0.5f), glm::vec4(0.0f, 0.0f, 0.0f, 0.0f), glm::vec4(1.0f, -4.0f, 1.0f, 0.0f), 0.0f, 0.0f, 0.0f, 0.0f},
-        {1, LightType::LIGHT_SPOT, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.9f, 0.9f, 0.9f), glm::vec4(67.8f, 17.2f, 17.6f, 1.0f), glm::vec4(0.0f, -1.0f, 0.0f, 0.0f), 0.349f, 0.698f, 0.0f, 0.0f}
+        {1, LightType::LIGHT_SPOT, glm::vec4(1.0f, 1.0f, 1.0f, 1.0f), glm::vec3(0.5f, 0.0f, 0.0f), glm::vec4(67.8f, 17.2f, 17.6f, 1.0f), glm::vec4(0.0f, -1.0f, 0.0f, 0.0f), 0.349f, 0.698f, 0.0f, 0.0f}
     
     
     
